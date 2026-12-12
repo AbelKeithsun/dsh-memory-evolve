@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-13 · v0.8.0
+
+### Compatibility (DSH 0.3.0)
+
+- **Waking an offline session works again**: DSH 0.3.0 removed `sessionPersistence.inspect`, so the old code silently failed to read the session's own model config and `{{model}}` was empty, making the awakened session fail on that turn. The lookup is now capability-based: `inspect` on 0.2.x, `sessionQuery.readSession` on 0.3.0, and the old behaviour (resume without a model) when neither exists.
+- **Routes declare `auth: 'required'` explicitly**: since 0.3.0, browser-facing routes require the host session cookie by default; all 11 registration points now state it rather than relying on the default.
+- **Dropped the dependency on `connection.requestRejection`**: that private method was removed with the Connection service refactor. The plugin's own same-origin guard (JSON-only writes, cross-site `Origin` / `Sec-Fetch-Site` rejection, loopback Host requirement, DNS-rebinding protection) is unchanged; authentication is the host webserver's job.
+- **`trustedHosts` clarified**: the allow-list only affects the plugin's own same-origin check; non-local access is still denied by default.
+
+### Tests
+
+- New `tests/host-compat-0-3.test.js`: covers the three-tier model-config lookup across both host generations, plus static guards that every `webServer.register` carries `auth` and that `lib/` no longer calls `requestRejection`.
+
 ## 2026-12-10 · v0.7.11
 
 ### Improved

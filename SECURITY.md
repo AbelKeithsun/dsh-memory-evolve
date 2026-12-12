@@ -18,9 +18,9 @@
 
 ### HTTP 接口（浏览器与本地脚本）
 
-- **宿主准入（L0，v0.7.1）**：插件路由先经过 DSH 的 `ctx.connection.requestRejection()` —— 由宿主做 Host/Origin 栅栏（回环 / 绑定地址 / `trustedHosts`）与浏览器签名 cookie 认证。宿主返回 403 直接拒绝；返回 401（没有浏览器会话的 curl / CLI）再落到下面的插件自检，避免把本机脚本一并封死。
+- **宿主鉴权（v0.8.0）**：DSH 0.3.0 起 `WebRoute.auth` 默认 `'required'`，浏览器必须带有效会话 Cookie 才能到达插件路由；插件 11 处注册点全部显式声明该值，不依赖默认。`connection.requestRejection()` 已随宿主重构删除，插件不再调用它。
 - **插件自检（L1–L4，v0.5.0）**：写操作必须 `application/json`（跨站表单只能发 `text/plain`，被 415 拦）；`Sec-Fetch-Site: cross-site` 直接拒；`Origin` 必须与 `Host` 同值且 **Host 必须是本机回环**（防 DNS rebinding）；无 `Origin` 时要求 TCP 对端回环。**读端点同样受保护**——否则跨站能读走全部记忆。
-- **远程访问默认关闭**：局域网 / 内网穿透 / 反向代理需要显式配置 `trustedHosts`（默认空数组）。
+- **远程访问默认关闭**：局域网 / 内网穿透 / 反向代理需要显式配置 `trustedHosts`（默认空数组）；该白名单只影响插件自检，宿主鉴权仍然生效。
 - **写端点必须 POST**：会改状态的 `memory-sync/*` 端点不再接受 GET（v0.5.0）。
 
 ### 文件与命令
@@ -62,10 +62,10 @@ This plugin runs **inside the DSH host process**, so it inherits host privileges
 
 Implemented mitigations, by attack surface:
 
-- **HTTP routes**: DSH host admission first (`ctx.connection.requestRejection()`, v0.7.1 — Host/Origin fence plus browser cookie auth), then the plugin's own check (v0.5.0): JSON-only writes (415), `Sec-Fetch-Site: cross-site` refused, `Origin` must equal `Host` **and** `Host` must be loopback (DNS-rebinding guard), loopback peer required when no `Origin`. Read endpoints are protected too. Remote access is opt-in via `trustedHosts`.
+- **HTTP routes**: host authentication first — since DSH 0.3.0 `WebRoute.auth` defaults to `'required'`, so browsers must present a valid session cookie before reaching plugin routes; all 11 registration points declare it explicitly. `connection.requestRejection()` was removed with the host refactor and is no longer called. The plugin's own check (v0.5.0) then applies: JSON-only writes (415), `Sec-Fetch-Site: cross-site` refused, `Origin` must equal `Host` **and** `Host` must be loopback (DNS-rebinding guard), loopback peer required when no `Origin`. Read endpoints are protected too. Remote access is opt-in via `trustedHosts`, which only affects this layer — host authentication still applies.
 - **Files and processes**: sensitive-path refusal (`.ssh`, `.git`, `.env*`, `*.pem`, Windows credential stores, shell history …) normalised and lowercased, **re-checked after `realpath`**; canvas exposes only board nodes; `channelSendRoots` limits outbound attachments; CLI adapters are built-in-only; git/worker subprocesses get an allow-listed environment with tokens stripped; all Windows spawns are hidden; state files are written atomically with fsync.
 - **Content**: AI-proposed writes go through a confirmation queue; injected text is sanitised against forged role/heading lines; `§` is rejected in tool writes; zero runtime dependencies.
 
 **Reporting**: do not open a public issue. Use GitHub private vulnerability reporting (<https://github.com/EscapeKarma/dsh-memory-evolve/security/advisories/new>) or email the maintainer. Include affected version, reproduction/PoC, impact and suggested fix. Acknowledgement usually within 7 days.
 
-Only the latest release (currently `v0.7.1`) and `main` are supported; older tags receive no security backports.
+Only the latest release (currently `v0.8.0`) and `main` are supported; older tags receive no security backports.

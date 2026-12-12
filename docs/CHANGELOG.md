@@ -1,5 +1,18 @@
 # 更新日志（Changelog）
 
+## 2026-12-13 · v0.8.0
+
+### 兼容（DSH 0.3.0）
+
+- **唤醒离线会话恢复可用**：DSH 0.3.0 删除了 `sessionPersistence.inspect`，旧代码静默读不到会话自身的模型配置，唤醒时 `{{model}}` 没有值会让被唤醒会话本轮直接失败。现在按能力探测：0.2.x 用 `inspect`，0.3.0 用 `sessionQuery.readSession`，两者都没有时保持旧行为（resume 不带模型）。
+- **路由显式声明 `auth: 'required'`**：0.3.0 起浏览器侧路由默认要求宿主会话 Cookie，插件 11 处注册点全部显式声明，不再依赖框架默认值。
+- **移除对 `connection.requestRejection` 的依赖**：该私有方法随 Connection 服务重构删除；插件自己的同源守卫（写操作必须 JSON、拒绝跨站 Origin / `Sec-Fetch-Site`、Host 必须回环、防 DNS rebinding）保持不变，鉴权交由宿主 webserver 负责。
+- **`trustedHosts` 语义澄清**：白名单只作用于插件自身的同源校验；非本机访问仍默认拒绝。
+
+### 测试
+
+- 新增 `tests/host-compat-0-3.test.js`：覆盖两代宿主读模型配置的三层能力探测，并用静态扫描锁住「所有 `webServer.register` 必须带 auth」「lib 不得再调用 `requestRejection`」。
+
 ## 2026-12-10 · v0.7.11
 
 ### 改进

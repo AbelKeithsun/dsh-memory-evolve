@@ -241,28 +241,19 @@ test('端到端：模块级 trustedHosts 生效（setTrustedHosts 后同域可�
 })
 
 // ---------------------------------------------------------------------------
-// 宿主准入层（2026-11-27）：维护者要求插件路由接入 DSH 的 connection 准入，
-// 而不是只靠插件自己的同源校验。语义：403 硬拒绝、401（没有浏览器 cookie）
-// 回落到本插件的回环校验，旧宿主没有该能力时整层跳过。
+// 宿主鉴权边界（2026-12 修订）：DSH 0.3.0 删除了 connection.requestRejection，
+// HTTP 鉴权改由 webserver 的 WebRoute.auth（默认 'required'）负责。本插件
+// 不再调用 connection，同源守卫只做 CSRF / DNS rebinding 的纵深防御。
+// 下面锁住「即使旧宿主仍有 requestRejection，也不再由它决定放行」。
 // ---------------------------------------------------------------------------
 
-test('宿主准入：requestRejection 返回 403 时一律拒绝（即使是本机同源请求）', () => {
+test('宿主准入：旧的 requestRejection 403 不再影响本层判断（API 已删除）', () => {
   setConnection({ requestRejection: () => 403 })
   try {
+    // 本机同源请求照常通过——鉴权是宿主 webserver 的职责
     const failure = guardRequest(req({ headers: { host: '127.0.0.1:7777', origin: 'http://127.0.0.1:7777' } }))
-    assert.equal(failure.code, 'GUARD_DSH_ADMISSION')
-    assert.equal(failure.status, 403)
-  } finally {
-    setConnection(null)
-  }
-})
-
-test('宿主准入：返回 401（无浏览器 cookie）时回落到本机回环校验', () => {
-  setConnection({ requestRejection: () => 401 })
-  try {
-    // 本机脚本（无 Origin、回环对端）继续可用
-    assert.equal(guardRequest(req({ method: 'POST', headers: { host: '127.0.0.1:7777' } })), null)
-    // 跨站请求仍然被插件自己的同源校验拦住
+    assert.equal(failure, null)
+    // 跨站仍然由本层的 Origin 校验拦住
     const crossSite = guardRequest(req({
       method: 'POST',
       headers: { host: '127.0.0.1:7777', origin: 'http://evil.example', 'content-type': 'application/json', 'content-length': '2' },
@@ -273,14 +264,8 @@ test('宿主准入：返回 401（无浏览器 cookie）时回落到本机回环
   }
 })
 
-test('宿主准入：宿主不提供能力或调用抛错时整层跳过', () => {
+test('宿主准入：setConnection 仅记录服务，hasConnection 反映记录状态', () => {
   setConnection({})
-  try {
-    assert.equal(guardRequest(req({ headers: { host: '127.0.0.1:7777' } })), null)
-  } finally {
-    setConnection(null)
-  }
-  setConnection({ requestRejection: () => { throw new Error('boom') } })
   try {
     assert.equal(guardRequest(req({ headers: { host: '127.0.0.1:7777' } })), null)
     assert.equal(hasConnection(), true)
