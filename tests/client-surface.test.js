@@ -18,14 +18,18 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
+  buildOpaquePalette,
+  blendOver,
   OPAQUE_ALPHA_THRESHOLD,
   applySurfaceMode,
   detectSurface,
   parseAlpha,
+  parseColor,
   parseLuminance,
   resetSurfaceCache,
   resolveSurfaceMode,
   syncSurface,
+  toCssColor,
 } from '../src/client/surface.ts'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -135,13 +139,117 @@ test('surface：无 document 时不抛错（SSR/测试环境安全）', () => {
   assert.doesNotThrow(() => applySurfaceMode(undefined, { mode: 'opaque', tone: 'dark', alpha: 0 }))
 })
 
+test('surface：parseColor 认 rgb/rgba/color(srgb)/transparent，非法返回 null', () => {
+  assert.deepEqual(parseColor('rgb(12, 34, 56)'), { r: 12, g: 34, b: 56, a: 1 })
+  assert.deepEqual(parseColor('rgba(12, 34, 56, 0.4)'), { r: 12, g: 34, b: 56, a: 0.4 })
+  assert.deepEqual(parseColor('rgb(12 34 56 / 25%)'), { r: 12, g: 34, b: 56, a: 0.25 })
+  assert.deepEqual(parseColor('color(srgb 0.5 0.25 0 / 0.5)'), { r: 128, g: 64, b: 0, a: 0.5 })
+  assert.deepEqual(parseColor('transparent'), { r: 0, g: 0, b: 0, a: 0 })
+  assert.equal(parseColor('nonsense'), null)
+  assert.equal(parseColor(null), null)
+})
+
+test('surface：blendOver 按源覆盖合成半透明色', () => {
+  const composited = blendOver({ r: 255, g: 255, b: 255, a: 0.5 }, { r: 0, g: 0, b: 0, a: 1 })
+  assert.deepEqual(composited, { r: 128, g: 128, b: 128, a: 1 })
+  const stacked = blendOver({ r: 255, g: 255, b: 255, a: 0.5 }, { r: 255, g: 255, b: 255, a: 0.5 })
+  assert.equal(stacked.a, 0.75)
+  assert.equal(toCssColor({ r: 1, g: 2, b: 3, a: 1 }), 'rgb(1, 2, 3)')
+  assert.equal(toCssColor({ r: 1, g: 2, b: 3, a: 0.5 }), 'rgba(1, 2, 3, 0.5)')
+})
+
+test('surface：buildOpaquePalette 从主题令牌合成实底，而不是用固定调色板', () => {
+  const tokens = {
+    '--dsw-alias-bg-base': 'rgba(44, 44, 46, 0.5)',
+    '--dsw-alias-bg-layer-1': 'rgba(255, 255, 255, 0.1)',
+    '--dsw-alias-interactive-bg-hover': 'rgba(255, 255, 255, 0.07)',
+    '--dsw-alias-state-success-primary': 'rgb(34, 197, 94)',
+    '--dsw-alias-state-error-primary': 'rgb(229, 72, 77)',
+  }
+  const probe = {
+    style: { cssText: '', backgroundColor: '' },
+    setAttribute() {},
+    remove() {},
+    parentElement: null,
+  }
+  const doc = {
+    body: { appendChild() {} },
+    createElement() {
+      probe.style.backgroundColor = ''
+      return probe
+    },
+    defaultView: {
+      getComputedStyle() {
+        const match = /^var\((--[^)]+)\)$/.exec(probe.style.backgroundColor)
+        const value = match === null ? 'rgba(0, 0, 0, 0)' : tokens[match[1]] ?? 'rgba(0, 0, 0, 0)'
+        return { backgroundColor: value, color: 'rgb(230, 230, 230)' }
+      },
+    },
+  }
+
+  const palette = buildOpaquePalette(doc, 'dark')
+  assert.ok(palette !== null)
+  // 半透明主题底 → 合成到不透明背景上（深色兜底 rgb(44,44,46)）
+  assert.equal(palette.surface, 'rgb(44, 44, 46)')
+  // 半透明 raised → 合成结果必须不透明
+  assert.match(palette.raised, /^rgb\(/)
+  // 语义色按 16% 叠到 theme 底上，得到可读的实底 tint
+  assert.match(palette.tintSuccess, /^rgb\(/)
+  assert.notEqual(palette.tintSuccess, tokens['--dsw-alias-state-success-primary'])
+  assert.notEqual(palette.tintError, tokens['--dsw-alias-state-error-primary'])
+  assert.equal(buildOpaquePalette(null, 'dark'), null)
+})
+
+test('surface：applySurfaceMode 在 opaque 模式写入 --me-* 实底变量', () => {
+  const properties = new Map()
+  const doc = {
+    attributes: new Map(),
+    body: { appendChild() {} },
+    defaultView: { getComputedStyle: () => ({ backgroundColor: 'rgba(0,0,0,0.2)', color: 'rgb(230,230,230)' }) },
+    createElement: () => ({
+      style: { cssText: '', backgroundColor: '' },
+      setAttribute() {},
+      remove() {},
+      parentElement: null,
+    }),
+    documentElement: {
+      style: {
+        setProperty(name, value) {
+          properties.set(name, value)
+        },
+        removeProperty(name) {
+          properties.delete(name)
+        },
+      },
+      setAttribute(name, value) {
+        this.attrs = this.attrs ?? new Map()
+        this.attrs.set(name, value)
+      },
+      getAttribute(name) {
+        return (this.attrs ?? new Map()).get(name) ?? null
+      },
+    },
+  }
+  applySurfaceMode(doc, { mode: 'opaque', tone: 'dark', alpha: 0.2 })
+  assert.equal(doc.documentElement.getAttribute('data-me-surface'), 'opaque')
+  for (const name of ['--me-surface', '--me-surface-raised', '--me-outline', '--me-hover']) {
+    assert.ok(properties.has(name), `opaque 模式必须写入 ${name}`)
+  }
+  applySurfaceMode(doc, { mode: 'theme', tone: 'dark', alpha: 1 })
+  assert.equal(properties.size, 0, '回到 theme 模式时必须清除 --me-* 变量')
+})
+
 test('surface 契约：样式表按 data-me-surface="opaque" 重映射主题令牌', () => {
   const css = read('src/client/styles.css')
-  assert.match(css, /:root\[data-me-surface='opaque'\]\[data-me-surface-tone='dark'\]/)
-  assert.match(css, /:root\[data-me-surface='opaque'\]\[data-me-surface-tone='light'\]/)
+  assert.match(css, /:root\[data-me-surface='opaque'\]/)
   assert.match(css, /--dsw-alias-bg-layer-1:\s*var\(--me-surface-raised\)/)
   assert.match(css, /--dsw-alias-bg-base:\s*var\(--me-surface\)/)
   assert.match(css, /--dsw-alias-interactive-bg-hover:\s*var\(--me-hover\)/)
+  // 不许再自带第二套调色板：--me-* 只能由 surface.ts 在运行时写入
+  assert.ok(!/--me-surface\s*:/.test(css), 'styles.css 不得定义 --me-surface 字面量')
+  assert.ok(!/--me-tint-[a-z]+\s*:/.test(css), 'styles.css 不得定义 --me-tint-* 字面量')
+  // 颜色只能用主题令牌，不允许裸 hex（阴影 rgba 允许作为 var 回退）
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'styles.css 不允许裸 hex 颜色')
   // 覆盖全部插件根容器，新增 Tab 必须同步加进来
   for (const root of ['.mt-panel', '.me-panel', '.coi-root', '.bb-pane', '.pm-root', '.sb-root', '.bm-panel', '.advisor-panel']) {
     assert.ok(css.includes(root), `根容器 ${root} 必须在覆盖清单里`)

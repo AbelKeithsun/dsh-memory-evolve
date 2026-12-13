@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-13 · v0.8.1
+
+### Fixed
+
+- **Plugin UI matches the harness theme again**: with skins / translucent themes the plugin used to switch to its own blue-grey palette (#151a21 / #1c222b …), visibly clashing with the host background (#2C2C2E …). There is no bundled palette any more: when an opaque surface is needed, `src/client/surface.ts` reads the active theme tokens, composites them source-over onto the nearest opaque backdrop and publishes the result as `--me-*` variables, so panels keep the harness (and skin) colours.
+- **Static colours replaced by semantic tokens**: blue → `state-business-primary`, green → `state-success-primary`, amber → `state-warn-primary`, red → `state-error-primary`, purple → `static-violet-600`; raw hex / rgba removed. Also fixes token names that do not exist in 0.3.x (`border-l` → `border-l2`, `label-on-primary` → `label-on-color`, `accent-primary` → `state-business-primary`, `warning-primary` → `warn-primary`).
+- **Dialogs and bookmark highlight follow the theme**: confirm / alert / prompt dialogs and the bookmark anchor highlight now use `--dsw-alias-*` semantic tokens instead of hard-coded dark surfaces.
+
+### Tests
+
+- `tests/client-surface.test.js` gains `parseColor` / `blendOver` / `buildOpaquePalette` unit tests plus a static guard: `styles.css` may not contain raw hex colours or define `--me-*` literals (prevents reintroducing a bundled palette).
+
 ## 2026-12-13 · v0.8.0
 
 ### Compatibility (DSH 0.3.0)

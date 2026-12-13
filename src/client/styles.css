@@ -81,12 +81,12 @@
 
 /* 警告提示（未深度测试等需要用户知情的场景） */
 .me-notice-warn {
-  color: var(--dsw-alias-state-warning-primary, #b8860b);
-  background: color-mix(in srgb, #b8860b 10%, transparent);
-  border: 1px solid color-mix(in srgb, #b8860b 40%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent);
 }
 .me-notice-warn::before {
-  background: var(--dsw-alias-state-warning-primary, #b8860b);
+  background: var(--dsw-alias-state-warn-primary);
 }
 
 /* ---------- Section cards ---------- */
@@ -218,27 +218,27 @@
 }
 
 .me-badge-suggest-memory {
-  color: var(--dsw-static-blue-5, #3b82f6);
-  background: color-mix(in srgb, var(--dsw-static-blue-5, #3b82f6) 16%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-blue-5, #3b82f6) 45%, transparent);
+  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);
 }
 
 .me-badge-suggest-user {
-  color: var(--dsw-static-green-5, #16a34a);
-  background: color-mix(in srgb, var(--dsw-static-green-5, #16a34a) 16%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-green-5, #16a34a) 45%, transparent);
+  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 45%, transparent);
 }
 
 .me-badge-suggest-key {
-  color: var(--dsw-static-amber-6, #d97706);
-  background: color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 18%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 48%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 18%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 48%, transparent);
 }
 
 .me-badge-suggest-todo {
-  color: var(--dsw-static-purple-5, #9333ea);
-  background: color-mix(in srgb, var(--dsw-static-purple-5, #9333ea) 16%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-purple-5, #9333ea) 45%, transparent);
+  color: var(--dsw-static-violet-600);
+  background: color-mix(in srgb, var(--dsw-static-violet-600) 16%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-static-violet-600) 45%, transparent);
 }
 
 /* 项目级建议的来源项目徽标（key / todo-project）：中性色 + 虚线边框，
@@ -272,9 +272,9 @@
   gap: 10px;
   align-items: flex-start;
   padding: 8px 10px;
-  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.25));
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 8px;
-  background: var(--dsw-alias-bg-l2, rgba(128, 128, 128, 0.06));
+  background: var(--dsw-alias-bg-l2);
 }
 
 .me-guide-icon {
@@ -323,7 +323,7 @@
   margin: 12px 0 0;
   font-size: 12px;
   font-weight: 600;
-  color: var(--dsw-static-blue-5, #3b82f6);
+  color: var(--dsw-alias-state-business-primary);
 }
 
 .me-item-time {
@@ -1142,7 +1142,7 @@
   flex: none;
   border-color: var(--dsw-alias-state-business-primary);
   background: var(--dsw-alias-state-business-primary);
-  color: var(--dsw-alias-label-on-primary, #fff);
+  color: var(--dsw-alias-label-on-color);
   font-weight: 600;
 }
 
@@ -1231,7 +1231,7 @@
   line-height: 16px;
   text-align: center;
   font-weight: 700;
-  color: var(--dsw-alias-label-on-primary, #fff);
+  color: var(--dsw-alias-label-on-color);
   background: var(--dsw-alias-state-error-primary);
 }
 
@@ -1445,7 +1445,7 @@
 .mt-item-edit {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 6px;
   padding: 6px 8px;
   font-size: 12px;
@@ -1457,7 +1457,7 @@
 }
 
 .mt-item-edit:focus-visible {
-  outline: 2px solid var(--dsw-static-blue-6, #2563eb);
+  outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 1px;
 }
 
@@ -1500,12 +1500,12 @@
   gap: 8px;
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
+  border-top: 1px solid var(--dsw-alias-border-l2);
 }
 
 .mt-pager-info {
   font-size: 12px;
-  color: var(--dsw-alias-label-secondary, rgba(128, 128, 128, 0.85));
+  color: var(--dsw-alias-label-secondary);
 }
 }
 
@@ -1519,7 +1519,7 @@
 }
 
 .me-tab {
-  border: 1px solid var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 6px;
   padding: 4px 12px;
   font-size: 12px;
@@ -1548,7 +1548,7 @@
 .me-todo-input {
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 6px;
   padding: 6px 10px;
   font-size: 12px;
@@ -1559,7 +1559,7 @@
 .me-todo-select,
 .me-todo-date,
 .me-todo-filters select {
-  border: 1px solid var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 6px;
   padding: 5px 8px;
   font-size: 12px;
@@ -1588,7 +1588,7 @@
 }
 
 .me-todo-filter-check input {
-  accent-color: var(--dsw-static-blue-5, #3b82f6);
+  accent-color: var(--dsw-alias-state-business-primary);
 }
 
 /* 过往 daily 待办的分组标题（如 8月5日） */
@@ -1598,14 +1598,14 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--dsw-alias-label-secondary);
-  border-bottom: 1px dashed var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border-bottom: 1px dashed var(--dsw-alias-border-l2);
   padding-bottom: 2px;
 }
 
 .me-badge-day {
-  color: var(--dsw-static-amber-7, #b45309);
-  background: color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 40%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent);
 }
 
 .me-todo-item--done .me-todo-text {
@@ -1638,7 +1638,7 @@
 
 .me-todo-edit-row select,
 .me-todo-edit-row input {
-  border: 1px solid var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: 12px;
@@ -1651,43 +1651,43 @@
 }
 
 .me-badge-quad-q1 {
-  color: var(--dsw-static-red-5, #e5484d);
-  background: color-mix(in srgb, var(--dsw-static-red-5, #e5484d) 14%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-red-5, #e5484d) 40%, transparent);
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent);
 }
 
 .me-badge-quad-q2 {
-  color: var(--dsw-static-blue-5, #3b82f6);
-  background: color-mix(in srgb, var(--dsw-static-blue-5, #3b82f6) 14%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-blue-5, #3b82f6) 40%, transparent);
+  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 40%, transparent);
 }
 
 .me-badge-quad-q3 {
-  color: var(--dsw-static-amber-5, #f59e0b);
-  background: color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 14%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 40%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent);
 }
 
 .me-badge-quad-q4 {
-  color: var(--dsw-static-neutral-5, #8b8d98);
-  background: color-mix(in srgb, var(--dsw-static-neutral-5, #8b8d98) 14%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-neutral-5, #8b8d98) 40%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 40%, transparent);
 }
 
 .me-badge-quad-none {
   color: var(--dsw-alias-label-tertiary);
   background: transparent;
-  border-color: var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border-color: var(--dsw-alias-border-l2);
 }
 
 .me-badge-overdue {
-  color: var(--dsw-static-red-5, #e5484d);
-  background: color-mix(in srgb, var(--dsw-static-red-5, #e5484d) 12%, transparent);
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
 }
 
 .me-badge-due {
-  color: var(--dsw-static-amber-5, #f59e0b);
-  background: color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 12%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
 }
 
 .me-todo-help {
@@ -1702,7 +1702,7 @@
 .me-todo-view-switch {
   display: inline-flex;
   margin-left: auto;
-  border: 1px solid var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 8px;
   overflow: hidden;
   flex: none;
@@ -1766,20 +1766,20 @@
 
 /* 象限色带：顶部细线 + 标题色，与列表徽标配色一致 */
 .me-todo-quad-q1 {
-  border-color: color-mix(in srgb, var(--dsw-static-red-5, #e5484d) 45%, var(--dsw-alias-border-l2));
-  box-shadow: inset 0 3px 0 0 color-mix(in srgb, var(--dsw-static-red-5, #e5484d) 70%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, var(--dsw-alias-border-l2));
+  box-shadow: inset 0 3px 0 0 color-mix(in srgb, var(--dsw-alias-state-error-primary) 70%, transparent);
 }
 .me-todo-quad-q2 {
-  border-color: color-mix(in srgb, var(--dsw-static-blue-5, #3b82f6) 45%, var(--dsw-alias-border-l2));
-  box-shadow: inset 0 3px 0 0 color-mix(in srgb, var(--dsw-static-blue-5, #3b82f6) 70%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, var(--dsw-alias-border-l2));
+  box-shadow: inset 0 3px 0 0 color-mix(in srgb, var(--dsw-alias-state-business-primary) 70%, transparent);
 }
 .me-todo-quad-q3 {
-  border-color: color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 45%, var(--dsw-alias-border-l2));
-  box-shadow: inset 0 3px 0 0 color-mix(in srgb, var(--dsw-static-amber-5, #f59e0b) 70%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, var(--dsw-alias-border-l2));
+  box-shadow: inset 0 3px 0 0 color-mix(in srgb, var(--dsw-alias-state-warn-primary) 70%, transparent);
 }
 .me-todo-quad-q4 {
-  border-color: color-mix(in srgb, var(--dsw-static-neutral-5, #8b8d98) 45%, var(--dsw-alias-border-l2));
-  box-shadow: inset 0 3px 0 0 color-mix(in srgb, var(--dsw-static-neutral-5, #8b8d98) 55%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 45%, var(--dsw-alias-border-l2));
+  box-shadow: inset 0 3px 0 0 color-mix(in srgb, var(--dsw-alias-label-secondary) 55%, transparent);
 }
 
 .me-todo-quad-head {
@@ -1797,10 +1797,10 @@
   color: var(--dsw-alias-label-primary);
 }
 
-.me-todo-quad-q1 .me-todo-quad-title { color: var(--dsw-static-red-5, #e5484d); }
-.me-todo-quad-q2 .me-todo-quad-title { color: var(--dsw-static-blue-5, #3b82f6); }
-.me-todo-quad-q3 .me-todo-quad-title { color: var(--dsw-static-amber-6, #d97706); }
-.me-todo-quad-q4 .me-todo-quad-title { color: var(--dsw-static-neutral-5, #8b8d98); }
+.me-todo-quad-q1 .me-todo-quad-title { color: var(--dsw-alias-state-error-primary); }
+.me-todo-quad-q2 .me-todo-quad-title { color: var(--dsw-alias-state-business-primary); }
+.me-todo-quad-q3 .me-todo-quad-title { color: var(--dsw-alias-state-warn-primary); }
+.me-todo-quad-q4 .me-todo-quad-title { color: var(--dsw-alias-label-secondary); }
 
 .me-todo-quad-count {
   flex: none;
@@ -1832,7 +1832,7 @@
   font-size: 12px;
   line-height: 1.5;
   color: var(--dsw-alias-label-tertiary);
-  border: 1px dashed var(--dsw-alias-border-l, rgba(128, 128, 128, 0.3));
+  border: 1px dashed var(--dsw-alias-border-l2);
   border-radius: 8px;
   background: color-mix(in srgb, var(--dsw-alias-bg-base) 60%, transparent);
 }
@@ -1940,27 +1940,27 @@
 }
 
 .me-badge-status-doing {
-  color: var(--dsw-static-blue-5, #3b82f6);
-  background: color-mix(in srgb, var(--dsw-static-blue-5, #3b82f6) 14%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-blue-5, #3b82f6) 40%, transparent);
+  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 40%, transparent);
 }
 
 .me-badge-status-done {
-  color: var(--dsw-static-green-5, #16a34a);
-  background: color-mix(in srgb, var(--dsw-static-green-5, #16a34a) 14%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-green-5, #16a34a) 40%, transparent);
+  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 40%, transparent);
 }
 
 .me-badge-status-blocked {
-  color: var(--dsw-static-red-5, #e5484d);
-  background: color-mix(in srgb, var(--dsw-static-red-5, #e5484d) 14%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-red-5, #e5484d) 40%, transparent);
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 40%, transparent);
 }
 
 .me-badge-status-cancelled {
-  color: var(--dsw-static-neutral-5, #8b8d98);
-  background: color-mix(in srgb, var(--dsw-static-neutral-5, #8b8d98) 14%, transparent);
-  border-color: color-mix(in srgb, var(--dsw-static-neutral-5, #8b8d98) 35%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 35%, transparent);
   text-decoration: line-through;
 }
 
@@ -1968,7 +1968,7 @@
    小尺寸幽灵按钮：跟随 DSH 主题 token，鼠标悬停加深。 */
 .me-copy-session-id {
   appearance: none;
-  border: 1px solid var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.35));
+  border: 1px solid var(--dsw-alias-interactive-bg-hover);
   border-radius: 6px;
   background: transparent;
   color: var(--dsw-alias-label-secondary, inherit);
@@ -1979,7 +1979,7 @@
   white-space: nowrap;
 }
 .me-copy-session-id:hover {
-  border-color: var(--dsw-alias-interactive-bg-active, rgba(128, 128, 128, 0.6));
+  border-color: var(--dsw-alias-interactive-bg-active);
   color: var(--dsw-alias-label-primary, inherit);
 }
 
@@ -1999,7 +1999,7 @@
 .me-alias-input {
   width: 110px;
   appearance: none;
-  border: 1px solid var(--dsw-alias-interactive-bg-hover, rgba(128, 128, 128, 0.35));
+  border: 1px solid var(--dsw-alias-interactive-bg-hover);
   border-radius: 6px;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
@@ -2009,7 +2009,7 @@
 }
 
 .me-alias-input:focus {
-  border-color: var(--dsw-alias-state-accent-primary, #4c8dff);
+  border-color: var(--dsw-alias-state-business-primary);
 }
 
 .me-alias-notice {
@@ -2101,8 +2101,8 @@
 
 .mt-models-tag-dormant {
   margin-left: 4px;
-  color: var(--dsw-alias-state-warning-primary);
-  background: var(--dsw-alias-state-warning-tertiary);
+  color: var(--dsw-alias-state-warn-primary);
+  background: var(--dsw-alias-state-warn-tertiary);
 }
 
 .mt-models-model {
@@ -2154,7 +2154,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--dsw-alias-state-accent-primary, #4c8dff);
+  color: var(--dsw-alias-state-business-primary);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
@@ -2188,7 +2188,7 @@
 }
 
 .mt-models-note:focus {
-  border-color: var(--dsw-alias-state-accent-primary, #4c8dff);
+  border-color: var(--dsw-alias-state-business-primary);
   background: var(--dsw-alias-bg-base);
 }
 
@@ -2321,35 +2321,13 @@
  * Instead of restyling every rule, we remap the layout tokens *inside* the
  * plugin's root containers: all existing var(--dsw-alias-bg-layer-1) style
  * rules then resolve to a solid color automatically.
+ *
+ * The solid colors are NOT a second palette: src/client/surface.ts reads the
+ * active theme's own tokens, composites them over the nearest opaque backdrop
+ * (exactly what the host does when it draws a panel) and publishes the result
+ * as --me-* custom properties on <html>. The plugin therefore keeps the
+ * harness look — including user skins — while staying readable.
  * ------------------------------------------------------------------------- */
-
-:root[data-me-surface='opaque'][data-me-surface-tone='dark'] {
-  --me-surface: #151a21;
-  --me-surface-raised: #1c222b;
-  --me-surface-sunken: #0f1318;
-  --me-outline: #2e3742;
-  --me-tint-success: #16301f;
-  --me-tint-warn: #3a2f12;
-  --me-tint-error: #3a1a1c;
-  --me-tint-business: #16233a;
-  --me-hover: rgba(255, 255, 255, 0.07);
-  --me-active: rgba(255, 255, 255, 0.12);
-  --me-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-}
-
-:root[data-me-surface='opaque'][data-me-surface-tone='light'] {
-  --me-surface: #ffffff;
-  --me-surface-raised: #f5f6f8;
-  --me-surface-sunken: #eceef2;
-  --me-outline: #d5dae1;
-  --me-tint-success: #e7f6ec;
-  --me-tint-warn: #fdf4d8;
-  --me-tint-error: #fdeceb;
-  --me-tint-business: #e8f1fd;
-  --me-hover: rgba(15, 23, 42, 0.06);
-  --me-active: rgba(15, 23, 42, 0.1);
-  --me-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
-}
 
 :root[data-me-surface='opaque'] :where(
   .mt-panel,
@@ -2452,7 +2430,7 @@
   align-items: center;
   justify-content: center;
   padding: 32px 24px;
-  background-color: rgba(0, 0, 0, 0.55);
+  background-color: var(--dsw-alias-bg-mask-3);
 }
 
 .mt-modal {
@@ -2465,7 +2443,7 @@
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 12px;
   background-color: var(--dsw-alias-bg-base);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--me-shadow, 0 18px 48px rgba(0, 0, 0, 0.35));
 }
 
 .mt-modal-head {

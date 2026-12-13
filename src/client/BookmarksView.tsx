@@ -204,7 +204,7 @@ async function jumpToAnchor(bm: Bookmark): Promise<'ok' | 'not-found' | 'no-chat
 /** 锚点短暂高亮（outline 闪一下，不改布局）。 */
 function flashAnchor(el: HTMLElement): void {
   const prev = el.style.outline
-  el.style.outline = '2px solid var(--dsw-static-yellow-9, #f5a623)'
+  el.style.outline = '2px solid var(--dsw-alias-state-warn-primary, #f5a623)'
   el.style.outlineOffset = '4px'
   window.setTimeout(() => {
     el.style.outline = prev

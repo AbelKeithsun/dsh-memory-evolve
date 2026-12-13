@@ -32,6 +32,29 @@ export interface SurfaceDecision {
   alpha: number | null
 }
 
+/** A resolved sRGB color with straight (non-premultiplied) alpha. */
+export interface Rgba {
+  r: number
+  g: number
+  b: number
+  a: number
+}
+
+/** Solid colors handed to CSS as custom properties when opaque mode applies. */
+export interface OpaquePalette {
+  surface: string
+  raised: string
+  sunken: string
+  outline: string
+  tintSuccess: string
+  tintWarn: string
+  tintError: string
+  tintBusiness: string
+  hover: string
+  active: string
+  shadow: string
+}
+
 /** Parse `rgb()` / `rgba()` / `color(...)` into an alpha in 0..1, or null. */
 export function parseAlpha(color: unknown): number | null {
   if (typeof color !== 'string') return null
@@ -93,6 +116,236 @@ export function parseLuminance(color: unknown): number | null {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
+function channel01(raw: string): number | null {
+  const text = raw.trim()
+  if (text === '') return null
+  if (text.endsWith('%')) {
+    const percent = Number(text.slice(0, -1))
+    return Number.isFinite(percent) ? clamp01(percent / 100) : null
+  }
+  const value = Number(text)
+  return Number.isFinite(value) ? clamp01(value / 255) : null
+}
+
+/** Parse a computed `rgb()` / `rgba()` / `color(srgb …)` color into channels. */
+export function parseColor(input: unknown): Rgba | null {
+  if (typeof input !== 'string') return null
+  const text = input.trim().toLowerCase()
+  if (text === '' || text === 'none') return null
+  if (text === 'transparent') return { r: 0, g: 0, b: 0, a: 0 }
+
+  const rgb = /^rgba?\(([^)]*)\)$/.exec(text)
+  if (rgb !== null) {
+    const parts = rgb[1].split(/[,/\s]+/).filter((part) => part !== '')
+    if (parts.length < 3) return null
+    const red = channel01(parts[0])
+    const green = channel01(parts[1])
+    const blue = channel01(parts[2])
+    if (red === null || green === null || blue === null) return null
+    const alpha = parts.length >= 4 ? parseAlphaValue(parts[3]) : 1
+    return {
+      r: Math.round(red * 255),
+      g: Math.round(green * 255),
+      b: Math.round(blue * 255),
+      a: alpha ?? 1,
+    }
+  }
+
+  const srgb = /^color\(srgb\s+([^)]*)\)$/.exec(text)
+  if (srgb !== null) {
+    const parts = srgb[1].split(/[/\s]+/).filter((part) => part !== '')
+    if (parts.length < 3) return null
+    const channel = (raw: string): number | null => {
+      if (raw.endsWith('%')) {
+        const percent = Number(raw.slice(0, -1))
+        return Number.isFinite(percent) ? clamp01(percent / 100) : null
+      }
+      const value = Number(raw)
+      return Number.isFinite(value) ? clamp01(value) : null
+    }
+    const red = channel(parts[0])
+    const green = channel(parts[1])
+    const blue = channel(parts[2])
+    if (red === null || green === null || blue === null) return null
+    const alpha = parts.length >= 4 ? parseAlphaValue(parts[3]) : 1
+    return {
+      r: Math.round(red * 255),
+      g: Math.round(green * 255),
+      b: Math.round(blue * 255),
+      a: alpha ?? 1,
+    }
+  }
+  return null
+}
+
+/** Standard source-over compositing: `foreground` painted on top of `background`. */
+export function blendOver(foreground: Rgba, background: Rgba): Rgba {
+  const alpha = foreground.a + background.a * (1 - foreground.a)
+  if (alpha <= 0) return { r: 0, g: 0, b: 0, a: 0 }
+  const mix = (fg: number, bg: number): number =>
+    Math.round((fg * foreground.a + bg * background.a * (1 - foreground.a)) / alpha)
+  return {
+    r: mix(foreground.r, background.r),
+    g: mix(foreground.g, background.g),
+    b: mix(foreground.b, background.b),
+    a: Math.round(clamp01(alpha) * 1000) / 1000,
+  }
+}
+
+/** Serialize a color for a CSS custom property. */
+export function toCssColor(color: Rgba): string {
+  const alpha = Math.round(clamp01(color.a) * 1000) / 1000
+  return alpha >= 0.999
+    ? `rgb(${color.r}, ${color.g}, ${color.b})`
+    : `rgba(${color.r}, ${color.g}, ${color.b}, ${alpha})`
+}
+
+const PALETTE_TOKENS = {
+  surface: '--dsw-alias-bg-base',
+  raised: '--dsw-alias-bg-layer-1',
+  sunken: '--dsw-alias-bg-layer-2',
+  outline: '--dsw-alias-border-l2',
+  tintSuccess: '--dsw-alias-state-success-tertiary',
+  tintWarn: '--dsw-alias-state-warn-tertiary',
+  tintBusiness: '--dsw-alias-state-business-tertiary',
+  hover: '--dsw-alias-interactive-bg-hover',
+  active: '--dsw-alias-interactive-bg-active',
+} as const
+
+const STATE_PRIMARY = {
+  success: '--dsw-alias-state-success-primary',
+  warn: '--dsw-alias-state-warn-primary',
+  error: '--dsw-alias-state-error-primary',
+  business: '--dsw-alias-state-business-primary',
+} as const
+
+function withAlpha(color: Rgba, alpha: number): Rgba {
+  return { r: color.r, g: color.g, b: color.b, a: clamp01(alpha) }
+}
+
+function readToken(win: Window, probe: HTMLElement, token: string): Rgba | null {
+  try {
+    probe.style.backgroundColor = `var(${token})`
+    return parseColor(win.getComputedStyle(probe).backgroundColor)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Walk up from the probe until an ancestor paints an opaque background. Every
+ * translucent token is composited over that backdrop, which is exactly what the
+ * host itself does when it draws a panel (its own surface over the artwork).
+ */
+function findBackdrop(start: Element | null, win: Window, tone: SurfaceTone): Rgba {
+  let node: Element | null = start
+  while (node != null) {
+    try {
+      const color = parseColor(win.getComputedStyle(node).backgroundColor)
+      if (color !== null && color.a >= 0.999) return color
+    } catch {
+      /* keep walking */
+    }
+    node = node.parentElement ?? null
+  }
+  // Neutral fallback: match the harness window chrome closely enough that the
+  // composited surfaces still read as "the theme, but solid".
+  return tone === 'light'
+    ? { r: 255, g: 255, b: 255, a: 1 }
+    : { r: 44, g: 44, b: 46, a: 1 }
+}
+
+/**
+ * Derive solid replacements for the theme's translucent layout tokens. The
+ * result follows the active theme (and skin) instead of inventing a palette,
+ * so the plugin keeps looking like the harness.
+ */
+export function buildOpaquePalette(
+  doc: Document | null | undefined,
+  tone: SurfaceTone,
+): OpaquePalette | null {
+  if (doc === null || doc === undefined) return null
+  const win = doc.defaultView
+  if (win === null || doc.body === null) return null
+
+  const probe = doc.createElement('div')
+  probe.setAttribute('aria-hidden', 'true')
+  probe.style.cssText =
+    'position:absolute;left:-9999px;top:0;width:1px;height:1px;pointer-events:none;border:0;padding:0;margin:0'
+  doc.body.appendChild(probe)
+
+  try {
+    const backdrop = findBackdrop(probe, win, tone)
+    const base = readToken(win, probe, PALETTE_TOKENS.surface) ?? backdrop
+    const surface = blendOver(base, backdrop)
+    const raised = blendOver(readToken(win, probe, PALETTE_TOKENS.raised) ?? base, surface)
+    const sunken = blendOver(readToken(win, probe, PALETTE_TOKENS.sunken) ?? base, surface)
+    const outline = blendOver(
+      readToken(win, probe, PALETTE_TOKENS.outline) ?? { r: 128, g: 128, b: 128, a: 0.35 },
+      raised,
+    )
+    const hover = blendOver(
+      readToken(win, probe, PALETTE_TOKENS.hover) ??
+        (tone === 'dark' ? { r: 255, g: 255, b: 255, a: 0.07 } : { r: 15, g: 23, b: 42, a: 0.06 }),
+      surface,
+    )
+    const active = blendOver(
+      readToken(win, probe, PALETTE_TOKENS.active) ??
+        (tone === 'dark' ? { r: 255, g: 255, b: 255, a: 0.12 } : { r: 15, g: 23, b: 42, a: 0.1 }),
+      surface,
+    )
+
+    const tint = (tertiaryToken: string, primaryToken: string, alpha: number, fallback: Rgba): Rgba => {
+      const tertiary = readToken(win, probe, tertiaryToken)
+      if (tertiary !== null && tertiary.a > 0) return blendOver(tertiary, surface)
+      const primary = readToken(win, probe, primaryToken) ?? fallback
+      return blendOver(withAlpha(primary, alpha), surface)
+    }
+
+    const tintSuccess = tint(
+      PALETTE_TOKENS.tintSuccess,
+      STATE_PRIMARY.success,
+      0.16,
+      { r: 34, g: 197, b: 94, a: 1 },
+    )
+    const tintWarn = tint(
+      PALETTE_TOKENS.tintWarn,
+      STATE_PRIMARY.warn,
+      0.16,
+      { r: 245, g: 158, b: 11, a: 1 },
+    )
+    const tintBusiness = tint(
+      PALETTE_TOKENS.tintBusiness,
+      STATE_PRIMARY.business,
+      0.16,
+      { r: 59, g: 130, b: 246, a: 1 },
+    )
+    const tintError = blendOver(
+      withAlpha(readToken(win, probe, STATE_PRIMARY.error) ?? { r: 229, g: 72, b: 77, a: 1 }, 0.14),
+      surface,
+    )
+
+    return {
+      surface: toCssColor(surface),
+      raised: toCssColor(raised),
+      sunken: toCssColor(sunken),
+      outline: toCssColor(outline),
+      tintSuccess: toCssColor(tintSuccess),
+      tintWarn: toCssColor(tintWarn),
+      tintError: toCssColor(tintError),
+      tintBusiness: toCssColor(tintBusiness),
+      hover: toCssColor(hover),
+      active: toCssColor(active),
+      shadow:
+        tone === 'dark'
+          ? '0 10px 30px rgba(0, 0, 0, 0.45)'
+          : '0 10px 30px rgba(15, 23, 42, 0.16)',
+    }
+  } finally {
+    probe.remove()
+  }
+}
+
 /** Probe the document for the theme's surface alpha and label luminance. */
 export function detectSurface(doc: Document | null | undefined): SurfaceDecision {
   if (doc === null || doc === undefined) return { mode: 'theme', tone: 'dark', alpha: null }
@@ -144,13 +397,55 @@ export function resolveSurfaceMode(
   return detected
 }
 
-/** Write the decision onto <html> so the injected stylesheets can react. */
+/**
+ * Write the decision onto <html> so the injected stylesheets can react, and —
+ * in opaque mode — publish solid colors derived from the *current* theme so the
+ * plugin keeps the harness look instead of shipping its own palette.
+ */
 export function applySurfaceMode(doc: Document | null | undefined, decision: SurfaceDecision): void {
   if (doc === null || doc === undefined) return
   const root = doc.documentElement
   if (root === null) return
   root.setAttribute('data-me-surface', decision.mode)
   root.setAttribute('data-me-surface-tone', decision.tone)
+
+  const palette = decision.mode === 'opaque' ? buildOpaquePalette(doc, decision.tone) : null
+  const style = root.style
+  if (style === undefined || typeof style.setProperty !== 'function') return
+  const vars: Array<[string, string]> =
+    palette === null
+      ? []
+      : [
+          ['--me-surface', palette.surface],
+          ['--me-surface-raised', palette.raised],
+          ['--me-surface-sunken', palette.sunken],
+          ['--me-outline', palette.outline],
+          ['--me-tint-success', palette.tintSuccess],
+          ['--me-tint-warn', palette.tintWarn],
+          ['--me-tint-error', palette.tintError],
+          ['--me-tint-business', palette.tintBusiness],
+          ['--me-hover', palette.hover],
+          ['--me-active', palette.active],
+          ['--me-shadow', palette.shadow],
+        ]
+  const names = [
+    '--me-surface',
+    '--me-surface-raised',
+    '--me-surface-sunken',
+    '--me-outline',
+    '--me-tint-success',
+    '--me-tint-warn',
+    '--me-tint-error',
+    '--me-tint-business',
+    '--me-hover',
+    '--me-active',
+    '--me-shadow',
+  ]
+  if (palette === null) {
+    for (const name of names) style.removeProperty(name)
+    return
+  }
+  for (const [name, value] of vars) style.setProperty(name, value)
 }
 
 /** Detect + resolve + apply in one step; returns the applied decision. */

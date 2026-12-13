@@ -20,6 +20,20 @@
 import { createRoot, type Root } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 
+/**
+ * 对话框配色只用宿主语义令牌（0.3.x 的 --dsw-alias-*），并保留旧版兜底值：
+ * 这样深浅主题、用户皮肤下都与 harness 一致，而不是写死一套「深色对话框」。
+ */
+const DIALOG_SURFACE = 'var(--dsw-alias-bg-overlay, #23242a)'
+const DIALOG_TEXT = 'var(--dsw-alias-label-primary, #e8e8ea)'
+const DIALOG_BORDER = '1px solid var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.1))'
+const DIALOG_MASK = 'var(--dsw-alias-bg-mask-3, rgba(0, 0, 0, 0.45))'
+const DIALOG_SHADOW = 'var(--me-shadow, 0 12px 40px rgba(0, 0, 0, 0.45))'
+const DIALOG_ACCENT = 'var(--dsw-alias-state-business-primary, #3b82f6)'
+const DIALOG_ON_ACCENT = 'var(--dsw-alias-label-on-color, #ffffff)'
+const DIALOG_DANGER = 'var(--dsw-alias-state-error-primary, #d9534f)'
+const DIALOG_FIELD_BG = 'var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.25))'
+
 export interface DialogTextOptions {
   /** 标题，可省略。 */
   title?: string
@@ -104,7 +118,7 @@ function DialogView(props: { spec: DialogSpec; close: (ok: boolean) => void }): 
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.45)',
+        background: DIALOG_MASK,
       }}
     >
       <div
@@ -117,10 +131,10 @@ function DialogView(props: { spec: DialogSpec; close: (ok: boolean) => void }): 
           maxWidth: 460,
           padding: '18px 20px 14px',
           borderRadius: 12,
-          background: 'var(--dsh-color-surface, #23242a)',
-          color: 'var(--dsh-color-text, #e8e8ea)',
-          boxShadow: '0 12px 40px rgba(0, 0, 0, 0.45)',
-          border: '1px solid rgba(255, 255, 255, 0.10)',
+          background: DIALOG_SURFACE,
+          color: DIALOG_TEXT,
+          boxShadow: DIALOG_SHADOW,
+          border: DIALOG_BORDER,
           fontSize: 13,
           lineHeight: 1.6,
         }}
@@ -139,7 +153,7 @@ function DialogView(props: { spec: DialogSpec; close: (ok: boolean) => void }): 
               style={{
                 padding: '5px 14px',
                 borderRadius: 8,
-                border: '1px solid rgba(255, 255, 255, 0.16)',
+                border: DIALOG_BORDER,
                 background: 'transparent',
                 color: 'inherit',
                 cursor: 'pointer',
@@ -157,8 +171,8 @@ function DialogView(props: { spec: DialogSpec; close: (ok: boolean) => void }): 
               padding: '5px 14px',
               borderRadius: 8,
               border: '1px solid transparent',
-              background: spec.danger === true ? '#d9534f' : 'var(--dsh-color-accent, #3b82f6)',
-              color: '#fff',
+              background: spec.danger === true ? DIALOG_DANGER : DIALOG_ACCENT,
+              color: DIALOG_ON_ACCENT,
               cursor: 'pointer',
             }}
           >
@@ -275,7 +289,7 @@ function PromptDialogView(props: {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.45)',
+        background: DIALOG_MASK,
       }}
     >
       <div
@@ -288,10 +302,10 @@ function PromptDialogView(props: {
           maxWidth: 460,
           padding: '18px 20px 14px',
           borderRadius: 12,
-          background: 'var(--dsh-color-surface, #23242a)',
-          color: 'var(--dsh-color-text, #e8e8ea)',
-          boxShadow: '0 12px 40px rgba(0, 0, 0, 0.45)',
-          border: '1px solid rgba(255, 255, 255, 0.10)',
+          background: DIALOG_SURFACE,
+          color: DIALOG_TEXT,
+          boxShadow: DIALOG_SHADOW,
+          border: DIALOG_BORDER,
           fontSize: 13,
           lineHeight: 1.6,
         }}
@@ -325,8 +339,8 @@ function PromptDialogView(props: {
             marginTop: 10,
             padding: '6px 10px',
             borderRadius: 8,
-            border: '1px solid rgba(255, 255, 255, 0.16)',
-            background: 'rgba(0, 0, 0, 0.25)',
+            border: DIALOG_BORDER,
+            background: DIALOG_FIELD_BG,
             color: 'inherit',
             font: 'inherit',
           }}
@@ -339,7 +353,7 @@ function PromptDialogView(props: {
             style={{
               padding: '5px 14px',
               borderRadius: 8,
-              border: '1px solid rgba(255, 255, 255, 0.16)',
+              border: DIALOG_BORDER,
               background: 'transparent',
               color: 'inherit',
               cursor: 'pointer',
@@ -355,8 +369,8 @@ function PromptDialogView(props: {
               padding: '5px 14px',
               borderRadius: 8,
               border: '1px solid transparent',
-              background: 'var(--dsh-color-accent, #3b82f6)',
-              color: '#fff',
+              background: DIALOG_ACCENT,
+              color: DIALOG_ON_ACCENT,
               cursor: 'pointer',
             }}
           >

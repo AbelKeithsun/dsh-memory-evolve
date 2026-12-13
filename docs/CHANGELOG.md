@@ -1,5 +1,17 @@
 # 更新日志（Changelog）
 
+## 2026-12-13 · v0.8.1
+
+### 修复
+
+- **插件界面重新贴合 harness 主题**：皮肤/半透明主题下，插件原先会切换到一套自带的深蓝灰调色板（#151a21 / #1c222b 一类），与宿主底色（#2C2C2E 一类）明显不协调。现在不再自带调色板：`src/client/surface.ts` 只在需要实底时读取当前主题令牌，按「源覆盖」合成到最近的不透明底色上，再把结果写回 `--me-*` 变量——面板保持 harness（含用户皮肤）的配色，而不是另成一套。
+- **静态色改语义令牌**：蓝→`state-business-primary`、绿→`state-success-primary`、琥珀→`state-warn-primary`、红→`state-error-primary`、紫→`static-violet-600`，裸 hex / rgba 清零；顺带修正 0.3.x 中不存在的令牌名（`border-l`→`border-l2`、`label-on-primary`→`label-on-color`、`accent-primary`→`state-business-primary`、`warning-primary`→`warn-primary`）。
+- **对话框与书签高亮跟随主题**：确认/提示/输入框与书签锚点高亮改用 `--dsw-alias-*` 语义令牌，浅色主题下不再出现写死的深色卡片。
+
+### 测试
+
+- `tests/client-surface.test.js` 新增 `parseColor` / `blendOver` / `buildOpaquePalette` 单测，并加静态护栏：`styles.css` 不得出现裸 hex、不得定义 `--me-*` 字面量（防止再退回自带调色板）。
+
 ## 2026-12-13 · v0.8.0
 
 ### 兼容（DSH 0.3.0）
