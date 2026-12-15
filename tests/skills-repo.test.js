@@ -123,3 +123,44 @@ test('B 本地已有同名技能 → 保留本地版本（不覆盖人工编辑�
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('首次技能轨从孤立分支起步：不把记忆仓主分支的内容推到技能轨远端', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'skills-repo-orphan-'))
+  try {
+    const origin = join(root, 'origin.git')
+    mkdirSync(origin, { recursive: true })
+    g(origin, 'init', '-q', '--bare')
+
+    const a = makeRepo(join(root, 'a'))
+    writeFileSync(join(a, 'MEMORY.md'), '私有记忆内容\n', 'utf8')
+    writeFileSync(join(a, 'secret.txt'), 'top-secret\n', 'utf8')
+    g(a, 'add', 'MEMORY.md', 'secret.txt')
+    g(a, 'commit', '-q', '-m', 'memory content')
+    g(a, 'remote', 'add', 'origin', origin)
+
+    const skillsA = join(root, 'skills-a')
+    mkdirSync(skillsA, { recursive: true })
+    makeSkill(skillsA, 'alpha', 'from-device-a')
+    writeManifest(a, { root: skillsA, skills: ['alpha'] })
+
+    const res = await runSkillsSync({ memDir: a, push: true })
+    assert.equal(res.ok, true, res.message)
+    assert.equal(res.pushed, true)
+
+    const remoteFiles = g(origin, 'ls-tree', '-r', '--name-only', 'dsh-shared/skills')
+      .trim().split('\n').filter(Boolean)
+    assert.deepEqual(remoteFiles, ['skills/alpha/SKILL.md'],
+      '技能轨远端分支只能包含 skills/ 下的文件')
+    assert.ok(!remoteFiles.includes('MEMORY.md'))
+    assert.ok(!remoteFiles.includes('secret.txt'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('技能轨的 git 调用走统一 runGit（环境变量白名单）并使用 --orphan', () => {
+  const src = readFileSync(new URL('../lib/sync/skills-repo.js', import.meta.url), 'utf8')
+  assert.ok(src.includes("from './repo.js'"), '必须复用 runGit/白名单环境')
+  assert.ok(src.includes("'--orphan'"), '首次建技能轨必须使用孤立分支')
+  assert.ok(!src.includes('execFile'), '不得绕过 runGit 自行 exec git')
+})

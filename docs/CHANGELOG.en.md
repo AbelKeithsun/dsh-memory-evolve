@@ -4,11 +4,19 @@
 
 ### Added
 
+- **Snapshot consolidation window (`consolidationGuard`, on by default)**: while a session is batch-editing memory (memory/user/key writes reach the threshold within the window), the snapshot injects only a static short notice instead of the full bodies, so each write no longer re-appends the whole memory block. Tunable via `consolidationWindowMs` / `consolidationActiveMs` / `consolidationWriteThreshold` / `consolidationMaxHoldMs`; a switch is available in the MemoryQueue config panel.
+- **Injection skip list (`memory-inject-skip.json`)**: put `{"dirs":["absolute-path"]}` in `~/.dsh/memory-inject-skip.json` and sessions whose working directory is that directory or a subdirectory no longer receive the memory snapshot (re-read on every render; missing file, malformed JSON or non-existent directories keep the old behaviour).
+- **Legacy project bucket compatibility (#3/#7)**: when the working-directory spelling changes (slashes/case), `projectDirFor` finds the old bucket via `.cwd` ownership markers and legacy spelling candidates; `MemoryStore.entriesOf` and `makeProjectDirResolver` use the same logic and newer writes record the `.cwd` marker, preventing an empty bucket after upgrade.
 - **Cross-device skill sync (skills-global track)**: the skills library is a file tree of arbitrary depth and cannot use the entry-based three-way merge, so it is split into a mirror layer and a transport layer — `lib/sync/skills-mirror.js` (manifest-driven two-way mirror) and `lib/sync/skills-repo.js` (dedicated linked worktree + standard git fetch/merge/push; never touches the main checkout HEAD and is independent of the four memory tracks). Skills to sync are named explicitly in `skills-sync.manifest.json` at the memory repo root (empty manifest = nothing happens); new runtime switch `skillsSyncEnabled`; the Memory Sync tab's "Global memory sync" section gains "Sync skills / Push skills" buttons, API `POST /memory-evolve/memory-sync/global-skills`, and CLI `node scripts/skills-sync.mjs [--push]`. Outbound only touches manifest items present on this machine (never wipes `skills/`), inbound keeps local copies (no overwrite); the shared-index isolation now uses `read-tree` only when HEAD actually has this track's branch checked out, and the skills merge allows unrelated histories.
+
+### Fixed
+
+- **Settings page matches the host theme**: `me-settings-section` is excluded from the skin-safe opaque self-paint and token remapping and inherits the host dialog background; plugin `.me-btn` / `.mt-btn` and bookmark/broadcast/COI/prompt/UI-settings buttons share layer-1 background + border-l2 + 8px radius; memory card action buttons now use an 8px gap.
+- **Skills-track safety fixes**: the first `skills-global` track now starts from an orphan worktree (`worktree add --orphan`) instead of inheriting the memory repo HEAD, so MEMORY.md and other memory files can never be pushed to the skills remote; skills-track git calls go through the shared `runGit` (environment allow-list, timeout, hidden window) and mirroring skips symbolic links.
 
 ### Tests
 
-- New `tests/skills-mirror.test.js` (7), `tests/skills-repo.test.js` (6, incl. two-device push/pull/local-wins), `tests/sync-index-isolation.test.js` (2, shared-index isolation).
+- New `tests/skills-mirror.test.js` (7), `tests/skills-repo.test.js` (8, incl. two-device push/pull/local-wins, orphan-branch leak guard, shared runGit constraint), `tests/sync-index-isolation.test.js` (2, shared-index isolation).
 
 ## 2026-12-13 · v0.8.1
 
@@ -17,7 +25,6 @@
 - **Plugin UI matches the harness theme again**: with skins / translucent themes the plugin used to switch to its own blue-grey palette (#151a21 / #1c222b …), visibly clashing with the host background (#2C2C2E …). There is no bundled palette any more: when an opaque surface is needed, `src/client/surface.ts` reads the active theme tokens, composites them source-over onto the nearest opaque backdrop and publishes the result as `--me-*` variables, so panels keep the harness (and skin) colours.
 - **Static colours replaced by semantic tokens**: blue → `state-business-primary`, green → `state-success-primary`, amber → `state-warn-primary`, red → `state-error-primary`, purple → `static-violet-600`; raw hex / rgba removed. Also fixes token names that do not exist in 0.3.x (`border-l` → `border-l2`, `label-on-primary` → `label-on-color`, `accent-primary` → `state-business-primary`, `warning-primary` → `warn-primary`).
 - **Dialogs and bookmark highlight follow the theme**: confirm / alert / prompt dialogs and the bookmark anchor highlight now use `--dsw-alias-*` semantic tokens instead of hard-coded dark surfaces.
-
 ### Tests
 
 - `tests/client-surface.test.js` gains `parseColor` / `blendOver` / `buildOpaquePalette` unit tests plus a static guard: `styles.css` may not contain raw hex colours or define `--me-*` literals (prevents reintroducing a bundled palette).

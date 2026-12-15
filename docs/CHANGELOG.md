@@ -4,11 +4,19 @@
 
 ### 新增
 
+- **快照合并窗口（consolidationGuard，默认开）**：整理记忆期间（memory/user/key 在窗口内写入达到阈值）快照只注入静态短提示、不再携带正文，避免每次写入都把整段记忆重新追加进上下文；`consolidationWindowMs` / `consolidationActiveMs` / `consolidationWriteThreshold` / `consolidationMaxHoldMs` 可调，`MemoryQueueView` 配置页有「快照合并窗口」开关。
+- **注入跳过名单（`memory-inject-skip.json`）**：在 `~/.dsh/memory-inject-skip.json` 写入 `{"dirs":["绝对路径"]}`，命中该目录或其子目录的会话不再注入记忆快照（每次渲染重读；缺文件/坏 JSON/不存在目录均不生效，保持旧行为）。
+- **旧项目记忆桶兼容（#3/#7）**：工作目录写法变化（正反斜杠、大小写）时，`projectDirFor` 会按 `.cwd` 归属标记与旧拼写候选桶找到旧数据；`MemoryStore.entriesOf` 与 `makeProjectDirResolver` 统一走该逻辑，并在写入时记录 `.cwd` 标记，避免升级后读到空桶。
 - **技能跨设备同步（skills-global 轨）**：技能库是任意深度的文件树，走不了记忆条目的三方合并，因此拆成镜像层与传输层——`lib/sync/skills-mirror.js`（清单驱动的双向镜像）与 `lib/sync/skills-repo.js`（独立 linked worktree + 标准 git fetch/merge/push，不切主仓 HEAD、与四条记忆轨互不干扰）。记忆仓根 `skills-sync.manifest.json` 显式列出要同步的技能（默认空清单＝不生效）；新增运行时开关 `skillsSyncEnabled`；记忆同步 Tab「全局记忆同步」区新增「技能轨同步 / 技能轨推送」按钮，API 为 `POST /memory-evolve/memory-sync/global-skills`，也可用 CLI `node scripts/skills-sync.mjs [--push]`。出向只覆盖本机存在的清单项（不整棵清空 `skills/`），入向本机优先不覆盖；多轨共享 index 隔离改用 `read-tree` 且仅在 HEAD 确已检出本轨分支时执行，技能轨 merge 允许无共同祖先历史。
+
+### 修复
+
+- **设置页与宿主主题统一**：`me-settings-section` 不再参与 skin-safe 不透明层的自绘与令牌重映射，继承宿主弹窗底色；插件内 `.me-btn` / `.mt-btn`、书签/广播/COI/提示词/UI 设置按钮统一为 layer-1 底 + border-l2 + 8px 圆角；记忆卡片动作区间距 8px（「预览 / 打开文件」不再紧贴）。
+- **技能轨安全修复**：首次创建 `skills-global` 改用孤立工作树（`worktree add --orphan`），不再从记忆仓 HEAD 派生，避免把 MEMORY.md/其他记忆文件推到技能轨远端；技能轨 git 调用改走统一 `runGit`（环境变量白名单、超时、隐藏窗口），镜像时跳过符号链接。
 
 ### 测试
 
-- 新增 `tests/skills-mirror.test.js`（7 例）、`tests/skills-repo.test.js`（6 例，含双设备推送/拉取/本地优先）、`tests/sync-index-isolation.test.js`（2 例，多轨共享 index 隔离）。
+- 新增 `tests/skills-mirror.test.js`（7 例）、`tests/skills-repo.test.js`（8 例，含双设备推送/拉取/本地优先、孤立分支防泄漏、统一 runGit 约束）、`tests/sync-index-isolation.test.js`（2 例，多轨共享 index 隔离）。
 
 ## 2026-12-13 · v0.8.1
 
@@ -17,7 +25,6 @@
 - **插件界面重新贴合 harness 主题**：皮肤/半透明主题下，插件原先会切换到一套自带的深蓝灰调色板（#151a21 / #1c222b 一类），与宿主底色（#2C2C2E 一类）明显不协调。现在不再自带调色板：`src/client/surface.ts` 只在需要实底时读取当前主题令牌，按「源覆盖」合成到最近的不透明底色上，再把结果写回 `--me-*` 变量——面板保持 harness（含用户皮肤）的配色，而不是另成一套。
 - **静态色改语义令牌**：蓝→`state-business-primary`、绿→`state-success-primary`、琥珀→`state-warn-primary`、红→`state-error-primary`、紫→`static-violet-600`，裸 hex / rgba 清零；顺带修正 0.3.x 中不存在的令牌名（`border-l`→`border-l2`、`label-on-primary`→`label-on-color`、`accent-primary`→`state-business-primary`、`warning-primary`→`warn-primary`）。
 - **对话框与书签高亮跟随主题**：确认/提示/输入框与书签锚点高亮改用 `--dsw-alias-*` 语义令牌，浅色主题下不再出现写死的深色卡片。
-
 ### 测试
 
 - `tests/client-surface.test.js` 新增 `parseColor` / `blendOver` / `buildOpaquePalette` 单测，并加静态护栏：`styles.css` 不得出现裸 hex、不得定义 `--me-*` 字面量（防止再退回自带调色板）。
