@@ -33,6 +33,7 @@ const PANEL_KEYS = [
   'perTurnKeyWrites',
   'perTurnWriteGuard',
   'writeGuardThreshold',
+  'consolidationGuard',
   'searchDocsEnabled',
   'searchDocsMode',
   'coiEnabled',

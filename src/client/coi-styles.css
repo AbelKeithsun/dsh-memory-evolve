@@ -335,17 +335,18 @@
 /* ---- 按钮 ---- */
 .coi-btn {
   appearance: none;
-  border: 1px solid var(--dsw-alias-interactive-bg-hover);
-  border-radius: 6px;
-  background: var(--dsw-alias-button-tool-bar-fill);
-  color: var(--dsw-alias-interactive-fg-default);
-  padding: 6px 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  padding: 6px 12px;
   font-size: 13px;
   cursor: pointer;
 }
 
 .coi-btn:hover {
-  background: var(--dsw-alias-button-tool-bar-hover);
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l3);
 }
 
 .coi-btn:disabled {

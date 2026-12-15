@@ -31,6 +31,7 @@ import {
   projectHash,
   projectSpellings,
 } from '../lib/store.js'
+import { makeProjectDirResolver } from '../lib/sync/index.js'
 
 const tempDir = () => mkdtempSync(join(tmpdir(), 'dsh-memory-buckets-'))
 const clean = (dir) => rmSync(dir, { recursive: true, force: true })
@@ -162,6 +163,27 @@ test('buckets: projectSpellings / projectBucketDirs 覆盖常见写法', () => {
   try {
     const legacy = seedLegacyBucket(dir)
     assert.deepEqual(projectBucketDirs(dir, fwd), [legacy])
+  } finally {
+    clean(dir)
+  }
+})
+
+test('buckets: 注入 projectDirResolver（0.8.1 装配路径）仍能读旧桶并补写 .cwd（issue #3/#7）', () => {
+  const dir = tempDir()
+  try {
+    const legacy = seedLegacyBucket(dir)
+    const store = new MemoryStore(dir, {
+      projectDirResolver: makeProjectDirResolver({ memoryDir: dir, syncEnabled: false }),
+    })
+    const agent = { session: { header: { cwd: fwd } } }
+    const entries = store.entriesOf('project', agent)
+    assert.equal(entries.length, 1)
+    assert.match(entries[0], /旧版本写入的项目记忆/)
+    const result = store.add('project', '注入解析器后追加的一条', agent)
+    assert.equal(result.ok, true)
+    assert.match(readFileSync(join(legacy, 'MEMORY.md'), 'utf8'), /注入解析器后追加的一条/)
+    assert.equal(readFileSync(join(legacy, CWD_MARKER), 'utf8').trim(), normalizeProjectCwd(fwd))
+    assert.equal(readdirSync(join(dir, 'projects')).filter((name) => !name.startsWith('.')).length, 1)
   } finally {
     clean(dir)
   }

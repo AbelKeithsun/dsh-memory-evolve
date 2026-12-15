@@ -389,11 +389,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 26px;
-  padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l3);
-  border-radius: 6px;
-  background: transparent;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
@@ -404,6 +404,7 @@
 
 .me-btn:hover:not(:disabled) {
   background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l3);
 }
 
 .me-btn:active:not(:disabled) {
@@ -942,16 +943,30 @@
 
 .mt-card-actions {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .mt-btn {
-  padding: 3px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--dsw-alias-border-l3);
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
+  font: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.mt-btn:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l3);
 }
 
 .mt-btn:disabled {
@@ -2339,7 +2354,7 @@
   .bm-panel,
   .advisor-panel,
   .mt-modal
-) {
+):not(.me-settings-section, .me-settings-section *) {
   /* layout tokens → solid equivalents */
   --dsw-alias-bg-base: var(--me-surface);
   --dsw-alias-bg-layer-1: var(--me-surface-raised);
@@ -2374,7 +2389,7 @@
   .advisor-panel-header,
   .me-tabs,
   .bm-panel-header
-) {
+):not(.me-settings-section *) {
   background-color: var(--me-surface-raised);
   border-radius: 8px;
 }
@@ -2390,30 +2405,30 @@
   .me-notice-ok,
   .me-notice-warn,
   .me-notice-error
-) {
+):not(.me-settings-section *) {
   background-color: var(--me-surface-raised);
 }
 
-:root[data-me-surface='opaque'] .mt-warning,
-:root[data-me-surface='opaque'] .me-notice-warn {
+:root[data-me-surface='opaque'] .mt-warning:not(.me-settings-section *),
+:root[data-me-surface='opaque'] .me-notice-warn:not(.me-settings-section *) {
   background-color: var(--me-tint-warn);
   border-radius: 8px;
   padding: 8px 12px;
 }
 
-:root[data-me-surface='opaque'] .mt-notice-ok,
-:root[data-me-surface='opaque'] .me-notice-ok {
+:root[data-me-surface='opaque'] .mt-notice-ok:not(.me-settings-section *),
+:root[data-me-surface='opaque'] .me-notice-ok:not(.me-settings-section *) {
   background-color: var(--me-tint-success);
 }
 
-:root[data-me-surface='opaque'] .mt-notice-error,
-:root[data-me-surface='opaque'] .me-notice-error {
+:root[data-me-surface='opaque'] .mt-notice-error:not(.me-settings-section *),
+:root[data-me-surface='opaque'] .me-notice-error:not(.me-settings-section *) {
   background-color: var(--me-tint-error);
 }
 
 /* Long-form text blocks inside our panels (kept readable on artwork). Scoped to
    the plugin roots so the rest of the DSH UI is never affected. */
-:root[data-me-surface='opaque'] :where(.mt-panel, .me-panel, .coi-root, .bb-pane, .pm-root, .sb-root, .bm-panel) :where(pre, code, .mt-preview, .me-notes-pre) {
+:root[data-me-surface='opaque'] :where(.mt-panel, .me-panel, .coi-root, .bb-pane, .pm-root, .sb-root, .bm-panel) :where(pre, code, .mt-preview, .me-notes-pre):not(.me-settings-section *) {
   background-color: var(--me-surface-sunken);
   border-radius: 6px;
 }

@@ -134,11 +134,11 @@
 
 .bm-toolbar-btn {
   appearance: none;
-  border: 1px solid var(--dsw-alias-border-subtle, rgba(128, 128, 128, 0.28));
-  background: transparent;
-  color: var(--dsw-alias-label-secondary, inherit);
-  border-radius: 6px;
-  padding: 4px 10px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.28));
+  background: var(--dsw-alias-bg-layer-1, transparent);
+  color: var(--dsw-alias-label-primary, inherit);
+  border-radius: 8px;
+  padding: 4px 12px;
   font-size: 12px;
   cursor: pointer;
 }

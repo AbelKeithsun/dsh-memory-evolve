@@ -254,6 +254,9 @@ test('surface 契约：样式表按 data-me-surface="opaque" 重映射主题令�
   for (const root of ['.mt-panel', '.me-panel', '.coi-root', '.bb-pane', '.pm-root', '.sb-root', '.bm-panel', '.advisor-panel']) {
     assert.ok(css.includes(root), `根容器 ${root} 必须在覆盖清单里`)
   }
+  // 设置页嵌在宿主设置弹窗（layer-2 底）里，不能自绘深色壁纸或重映射令牌，
+  // 否则会出现「一块独立深色卡片」的割裂感；opaque 兜底只作用于面板/标签页。
+  assert.match(css, /\.me-settings-section \*\)/, '设置页必须从 opaque 自绘规则中排除')
   // 警告条与提示条在皮肤下要有实底，不能只靠 color-mix 半透明
   assert.match(css, /\.me-notice-warn[\s\S]{0,200}--me-tint-warn/)
   assert.match(css, /\.mt-warning[\s\S]{0,200}--me-tint-warn/)

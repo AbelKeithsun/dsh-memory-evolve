@@ -150,6 +150,8 @@ interface RuntimeConfig {
   perTurnWriteGuard: boolean
   /** 看门狗触发阈值：连续 N 轮未写入即提醒（>=1 整数）。 */
   writeGuardThreshold: number
+  /** #5 快照合并窗口：批量整理记忆期间快照降级为静态短提示（默认 true）。 */
+  consolidationGuard?: boolean
 }
 
 /** One fetch helper against the node half's API prefix. */
@@ -302,6 +304,7 @@ export function MemoryQueueView(props: MemoryQueueViewProps): JSX.Element {
       perTurnKeyWrites: draft.perTurnKeyWrites,
       perTurnWriteGuard: draft.perTurnWriteGuard,
       writeGuardThreshold: draft.writeGuardThreshold,
+      consolidationGuard: draft.consolidationGuard,
       searchDocsEnabled: draft.searchDocsEnabled,
       searchDocsMode: draft.searchDocsMode,
       coiEnabled: draft.coiEnabled,
@@ -753,6 +756,18 @@ export function MemoryQueueView(props: MemoryQueueViewProps): JSX.Element {
                       const n = Number(event.target.value)
                       patchDraft({ writeGuardThreshold: Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1 })
                     }}
+                  />
+                </label>
+                <label className="me-field">
+                  <span className="me-field-label">
+                    {t('panel.config.consolidationGuard')}
+                    <em className="me-field-hint">{t('panel.config.consolidationGuard.hint')}</em>
+                  </span>
+                  <input
+                    type="checkbox"
+                    className="me-switch"
+                    checked={draft.consolidationGuard ?? true}
+                    onChange={(event) => patchDraft({ consolidationGuard: event.target.checked })}
                   />
                 </label>
               </div>
