@@ -10,7 +10,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import {
@@ -46,7 +46,7 @@ test('清单缺失时默认空清单（不同步任何技能）', () => {
   try {
     const m = readManifest(sb.repo)
     assert.deepEqual(m.skills, [])
-    assert.ok(m.root.endsWith('.agents/skills'))
+    assert.equal(m.root, join(homedir(), '.agents', 'skills'))
   } finally {
     sb.cleanup()
   }
