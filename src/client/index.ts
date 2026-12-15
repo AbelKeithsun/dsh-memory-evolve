@@ -43,7 +43,7 @@ import { createWideBubble, createWideChat } from './wide-chat.ts'
 import { createContextMeterWarn } from './context-meter-warn.ts'
 import { createMermaidRenderer } from './mermaid-render.ts'
 import { claimStyleOwnership } from './style-tag.ts'
-import { syncSurface } from './surface.ts'
+import { observeSurfaceChanges, syncSurface } from './surface.ts'
 import { FEATURES_EVENT, readFeatures } from './ui-settings-features.ts'
 import styles from './styles.css'
 import coiStyles from './coi-styles.css'
@@ -1959,9 +1959,29 @@ export function apply(ctx: Context): void {
 
   // 皮肤兼容：主题底色是半透明时（用户装了皮肤）给面板加不透明底，
   // 否则保持主题原样。配置项 skinSafeSurfaces 加载后覆盖这一默认。
-  try {
-    syncSurface(document, 'auto')
-  } catch { /* 探测失败就保持主题原样 */ }
+  let surfacePreference: 'auto' | 'on' | 'off' = 'auto'
+  const syncSurfaceNow = (): void => {
+    try {
+      syncSurface(document, surfacePreference)
+    } catch { /* 探测失败就保持主题原样 */ }
+  }
+  syncSurfaceNow()
+  // The host can switch themes/skins at runtime (body[data-ds-dark-theme],
+  // inline tokens, head styles, system preference). Re-detect and re-apply so
+  // the plugin follows the new theme instead of keeping a stale palette.
+  ctx.effect(() => {
+    if (typeof document === 'undefined') return () => {}
+    const disposeObserver = observeSurfaceChanges(document, syncSurfaceNow)
+    if (document.readyState === 'loading' && typeof document.addEventListener === 'function') {
+      const onReady = (): void => syncSurfaceNow()
+      document.addEventListener('DOMContentLoaded', onReady, { once: true })
+      return () => {
+        disposeObserver()
+        document.removeEventListener('DOMContentLoaded', onReady)
+      }
+    }
+    return disposeObserver
+  }, 'memory-evolve: surface theme observer')
 
   // Skill-browser styles (merged from the standalone dsh-skill-browser
   // plugin): sb- prefixed, injected alongside the panel styles.
@@ -2189,9 +2209,10 @@ export function apply(ctx: Context): void {
   const onRuntimeConfigChanged = (event: Event): void => {
     const detail = (event as CustomEvent<{ todoEnabled?: boolean; skinSafeSurfaces?: 'auto' | 'on' | 'off' }>).detail
     todoTabLifecycle.setEnabled(detail?.todoEnabled !== false)
-    try {
-      syncSurface(document, detail?.skinSafeSurfaces)
-    } catch { /* 探测失败就保持当前模式 */ }
+    if (detail?.skinSafeSurfaces === 'auto' || detail?.skinSafeSurfaces === 'on' || detail?.skinSafeSurfaces === 'off') {
+      surfacePreference = detail.skinSafeSurfaces
+    }
+    syncSurfaceNow()
   }
   window.addEventListener(RUNTIME_CONFIG_CHANGED, onRuntimeConfigChanged)
   ctx.effect(() => () => window.removeEventListener(RUNTIME_CONFIG_CHANGED, onRuntimeConfigChanged), 'memory-evolve: todo tab runtime listener')
@@ -2285,9 +2306,9 @@ export function apply(ctx: Context): void {
   void fetch('/memory-evolve/api/config')
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
     .then((data: { config?: { memoryTabEnabled?: boolean; modelsEnabled?: boolean; skinSafeSurfaces?: 'auto' | 'on' | 'off' } }) => {
-      try {
-        syncSurface(document, data.config?.skinSafeSurfaces)
-      } catch { /* 探测失败就保持当前模式 */ }
+      const pref = data.config?.skinSafeSurfaces
+      if (pref === 'auto' || pref === 'on' || pref === 'off') surfacePreference = pref
+      syncSurfaceNow()
       if (tabCancelled) return
       // 模型设置 tab：跟随 modelsEnabled 运行时开关（默认开，与其他模块
       // 同款独立开关，在 DSH「设置 → Memory Evolve → 配置」里切换；开启后刷新页面出现）。

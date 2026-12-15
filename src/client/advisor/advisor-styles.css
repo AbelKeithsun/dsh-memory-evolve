@@ -850,10 +850,10 @@
   flex: none;
   min-height: 28px;
   padding: 4px 9px;
-  border: 1px solid var(--dsw-alias-border-l3);
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 7px;
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 10px;
   cursor: pointer;
@@ -865,15 +865,7 @@
 }
 
 .advisor-button-primary {
-  border-color: var(--dsw-alias-button-primary-fill);
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-inverted);
-}
-
-.advisor-button-primary:hover:not(:disabled) {
-  border-color: var(--dsw-alias-button-primary-hover);
-  background: var(--dsw-alias-button-primary-hover);
-  color: var(--dsw-alias-label-primary-inverted);
+  font-weight: 600;
 }
 
 .advisor-button:disabled,
@@ -989,17 +981,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 2026-08-13 用户反馈："新建评审会话"是常用功能，太小 → 升级为实心
- * 主色大按钮（与发送按钮同款主色，字号/内边距加大、加粗，一眼可找） */
+/* 2026-08-13 用户反馈："新建评审会话"是常用功能，太小 → 字号/内边距加大、加粗，
+ * 与插件其它按钮统一为描边 + layer-1 底 + 主文字色（2026-12-16 统一样式）。 */
 .advisor-new-conversation {
   appearance: none;
   flex: none;
   min-height: 32px;
   padding: 6px 16px;
-  border: 1px solid var(--dsw-alias-button-primary-fill);
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 7px;
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -1008,8 +1000,8 @@
 }
 
 .advisor-new-conversation:hover:not(:disabled) {
-  border-color: var(--dsw-alias-button-primary-hover);
-  background: var(--dsw-alias-button-primary-hover);
+  border-color: var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .advisor-new-conversation:disabled {

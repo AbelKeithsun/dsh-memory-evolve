@@ -355,13 +355,7 @@
 }
 
 .coi-btn-primary {
-  background: var(--dsw-alias-button-primary-fill);
-  border-color: transparent;
-  color: var(--dsw-alias-label-primary-inverted);
-}
-
-.coi-btn-primary:hover {
-  background: var(--dsw-alias-button-primary-hover);
+  font-weight: 600;
 }
 
 .coi-btn-danger {

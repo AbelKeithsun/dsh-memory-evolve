@@ -461,17 +461,9 @@
   border-color: var(--dsw-alias-state-error-secondary);
 }
 
+/* 主按钮与普通 .me-btn 同一规则：描边 + layer-1 底 + 主文字色（不跟随宿主实心主色）。 */
 .me-btn-primary {
-  border-color: transparent;
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-inverted);
   font-weight: 600;
-}
-.me-btn-primary:hover:not(:disabled) {
-  background: var(--dsw-alias-button-primary-hover);
-}
-.me-btn-primary:disabled {
-  background: var(--dsw-alias-button-primary-dimmed);
 }
 
 .me-btn:focus-visible,
@@ -1155,14 +1147,7 @@
 
 .mt-btn-primary {
   flex: none;
-  border-color: var(--dsw-alias-state-business-primary);
-  background: var(--dsw-alias-state-business-primary);
-  color: var(--dsw-alias-label-on-color);
   font-weight: 600;
-}
-
-.mt-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.1);
 }
 
 .mt-content {

@@ -80,16 +80,21 @@
 .pm-primary-btn {
   height: 30px;
   padding: 0 12px;
-  border: none;
-  border-radius: 6px;
-  background: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-label-primary-inverted);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
 }
-.pm-primary-btn:hover {
-  background: var(--dsw-alias-button-primary-hover);
+.pm-primary-btn:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l3);
+}
+.pm-primary-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .pm-danger-btn {
@@ -342,12 +347,16 @@
 .pm-cat-add-ok {
   width: 24px;
   height: 24px;
-  border: none;
+  border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 4px;
-  background: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
   font-size: 12px;
   cursor: pointer;
+}
+.pm-cat-add-ok:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l3);
 }
 
 /* 中：列表 */

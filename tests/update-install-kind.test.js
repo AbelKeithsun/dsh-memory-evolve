@@ -66,7 +66,9 @@ test('detectInstallKind：有 .git 判为 source 并带出远端地址', async (
     ])
     assert.ok(!calls.some((c) => /ls-remote|fetch|remote/.test(c) && !c.includes('remote.origin.url')))
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    // Windows: the status probe can still have its spawned git child exiting
+    // right when the test finishes; retry transient EPERM/EBUSY on cleanup.
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 })
 
@@ -106,11 +108,15 @@ test('status：source 安装同样带出 pluginVersion，且能读到远端', as
   try {
     writePackage(dir, '0.4.0')
     // 造一个最小 git 仓库（只需 rev-parse 成功 + 有 origin）。
+    // origin 用本地裸仓库，避免真实 GitHub 在慢网络/代理下拖到 30s 超时、
+    // 留下 git 子进程占住目录导致 Windows 清理 EPERM（CI 与本地都可能抖）。
+    const origin = join(dir, 'origin.git')
+    await realRun('git', ['init', '-q', '--bare', origin])
     await realRun('git', ['init', '-q'], { cwd: dir })
-    await realRun('git', ['remote', 'add', 'origin', 'https://github.com/EscapeKarma/dsh-memory-evolve.git'], { cwd: dir })
+    await realRun('git', ['remote', 'add', 'origin', origin], { cwd: dir })
     const meta = await detectInstallKind(dir)
     assert.equal(meta.installKind, 'source')
-    assert.equal(meta.remoteUrl, 'https://github.com/EscapeKarma/dsh-memory-evolve.git')
+    assert.equal(meta.remoteUrl, origin)
 
     // status 的 installKind 走同一条检测；git 命令会失败（空仓库无 tag），
     // 但形态与版本仍必须正确。
@@ -120,7 +126,7 @@ test('status：source 安装同样带出 pluginVersion，且能读到远端', as
     assert.equal(state.pluginVersion, '0.4.0')
     assert.ok(typeof state.status === 'string' && state.status.length > 0)
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
   }
 })
 

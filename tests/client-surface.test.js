@@ -92,6 +92,11 @@ test('surface：主题透明时判定 opaque，不透明时保持 theme', () => 
 
   const missing = detectSurface(fakeDoc({ background: 'transparent' }))
   assert.equal(missing.mode, 'opaque')
+
+  // 宿主题令牌还没装上时（探针落到哨兵色），不能当成透明皮肤。
+  const notInstalled = detectSurface(fakeDoc({ background: 'rgb(1, 2, 3)' }))
+  assert.equal(notInstalled.mode, 'theme')
+  assert.equal(notInstalled.alpha, null)
 })
 
 test('surface：浅色主题判成 light tone，深色主题判成 dark', () => {
@@ -132,6 +137,68 @@ test('surface：syncSurface 端到端（透明主题 + 配置 off 回退成 them
   assert.equal(off.mode, 'theme')
   assert.equal(doc.documentElement.getAttribute('data-me-surface'), 'theme')
   resetSurfaceCache()
+})
+
+test('surface：主题切换后 syncSurface 重新探测并更新（不再永久缓存）', () => {
+  const state = { background: 'rgba(20, 22, 26, 0.35)', color: 'rgb(230, 230, 230)' }
+  const attributes = new Map()
+  const properties = new Map()
+  const probe = { style: { cssText: '', backgroundColor: '' }, setAttribute() {}, remove() {}, parentElement: null }
+  const doc = {
+    attributes,
+    body: { appendChild() {} },
+    defaultView: {
+      getComputedStyle() {
+        return { backgroundColor: state.background, color: state.color }
+      },
+    },
+    createElement() {
+      probe.style.backgroundColor = ''
+      return probe
+    },
+    documentElement: {
+      style: {
+        setProperty(name, value) { properties.set(name, value) },
+        removeProperty(name) { properties.delete(name) },
+      },
+      setAttribute(name, value) { attributes.set(name, value) },
+      getAttribute(name) { return attributes.get(name) ?? null },
+    },
+  }
+  const dark = syncSurface(doc, 'auto')
+  assert.equal(dark.mode, 'opaque')
+  assert.equal(attributes.get('data-me-surface'), 'opaque')
+  assert.equal(attributes.get('data-me-surface-tone'), 'dark')
+
+  // 用户切到浅色主题：同一个 document 再同步一次必须跟着变，且清掉旧 --me-*。
+  state.background = 'rgb(255, 255, 255)'
+  state.color = 'rgb(17, 24, 39)'
+  const light = syncSurface(doc, 'auto')
+  assert.equal(light.mode, 'theme')
+  assert.equal(light.tone, 'light')
+  assert.equal(attributes.get('data-me-surface'), 'theme')
+  assert.equal(properties.size, 0)
+})
+
+test('surface：调色板为空时 applySurfaceMode 退回 theme，不留下空 --me-* 引用', () => {
+  const attributes = new Map()
+  const properties = new Map()
+  const doc = {
+    body: null,
+    defaultView: { getComputedStyle: () => ({ backgroundColor: 'transparent', color: 'rgb(230, 230, 230)' }) },
+    createElement: () => ({ style: { cssText: '', backgroundColor: '' }, setAttribute() {}, remove() {}, parentElement: null }),
+    documentElement: {
+      style: {
+        setProperty(name, value) { properties.set(name, value) },
+        removeProperty(name) { properties.delete(name) },
+      },
+      setAttribute(name, value) { attributes.set(name, value) },
+      getAttribute(name) { return attributes.get(name) ?? null },
+    },
+  }
+  applySurfaceMode(doc, { mode: 'opaque', tone: 'dark', alpha: 0.2 })
+  assert.equal(attributes.get('data-me-surface'), 'theme')
+  assert.equal(properties.size, 0)
 })
 
 test('surface：无 document 时不抛错（SSR/测试环境安全）', () => {
@@ -200,6 +267,45 @@ test('surface：buildOpaquePalette 从主题令牌合成实底，而不是用固
   assert.equal(buildOpaquePalette(null, 'dark'), null)
 })
 
+test('surface：layers/outline 令牌缺失或透明时不能塌成 surface（边框与卡片层级保留）', () => {
+  const tokens = {
+    '--dsw-alias-bg-base': 'rgb(21, 21, 23)',
+  }
+  const probe = {
+    style: { cssText: '', backgroundColor: '' },
+    setAttribute() {},
+    remove() {},
+    parentElement: null,
+  }
+  const doc = {
+    body: { appendChild() {} },
+    createElement() {
+      probe.style.backgroundColor = ''
+      return probe
+    },
+    defaultView: {
+      getComputedStyle() {
+        const match = /^var\((--[^)]+)\)$/.exec(probe.style.backgroundColor)
+        const name = match === null ? null : match[1]
+        return {
+          backgroundColor: (name !== null && tokens[name] !== undefined) ? tokens[name] : 'rgba(0, 0, 0, 0)',
+          color: 'rgb(230, 230, 230)',
+          getPropertyValue(token) {
+            return tokens[token] ?? ''
+          },
+        }
+      },
+    },
+  }
+  const palette = buildOpaquePalette(doc, 'dark')
+  assert.ok(palette !== null)
+  assert.notEqual(palette.raised, palette.surface, 'raised 必须与 surface 有层级差')
+  assert.notEqual(palette.sunken, palette.surface, 'sunken 必须与 surface 有层级差')
+  assert.notEqual(palette.outline, palette.raised, 'outline 必须与 raised 不同（边框可见）')
+  assert.match(palette.outline, /^rgb\(/)
+  assert.match(palette.raised, /^rgb\(/)
+})
+
 test('surface：applySurfaceMode 在 opaque 模式写入 --me-* 实底变量', () => {
   const properties = new Map()
   const doc = {
@@ -264,10 +370,11 @@ test('surface 契约：样式表按 data-me-surface="opaque" 重映射主题令�
 
 test('surface 契约：客户端入口在装配时探测、配置加载/变更时重新应用', () => {
   const entry = read('src/client/index.ts')
-  assert.match(entry, /import \{ syncSurface \} from '\.\/surface\.ts'/)
-  assert.match(entry, /syncSurface\(document, 'auto'\)/)
-  assert.match(entry, /syncSurface\(document, data\.config\?\.skinSafeSurfaces\)/)
-  assert.match(entry, /syncSurface\(document, detail\?\.skinSafeSurfaces\)/)
+  assert.match(entry, /import \{ observeSurfaceChanges, syncSurface \} from '\.\/surface\.ts'/)
+  assert.match(entry, /syncSurface\(document, surfacePreference\)/)
+  assert.match(entry, /observeSurfaceChanges\(document, syncSurfaceNow\)/)
+  assert.match(entry, /detail\?\.skinSafeSurfaces/)
+  assert.match(entry, /data\.config\?\.skinSafeSurfaces/)
 })
 
 test('surface 契约：配置项 skinSafeSurfaces 在主机端有默认值、白名单与校验', () => {

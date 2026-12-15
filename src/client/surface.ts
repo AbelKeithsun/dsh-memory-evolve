@@ -226,10 +226,24 @@ function withAlpha(color: Rgba, alpha: number): Rgba {
 function readToken(win: Window, probe: HTMLElement, token: string): Rgba | null {
   try {
     probe.style.backgroundColor = `var(${token})`
-    return parseColor(win.getComputedStyle(probe).backgroundColor)
+    const computed = win.getComputedStyle(probe)
+    // `var(--missing)` computes to transparent. Custom properties inherit, so
+    // ask the probe directly: an empty value means the token is not defined yet
+    // (for example before the host installs its theme stylesheet) and must not
+    // be mistaken for a deliberately transparent skin token.
+    if (typeof computed.getPropertyValue === 'function' && computed.getPropertyValue(token).trim() === '') {
+      return null
+    }
+    return parseColor(computed.backgroundColor)
   } catch {
     return null
   }
+}
+
+/** A token that actually paints something (missing/fully-transparent tokens are "absent"). */
+function readVisibleToken(win: Window, probe: HTMLElement, token: string): Rgba | null {
+  const color = readToken(win, probe, token)
+  return color !== null && color.a > 0 ? color : null
 }
 
 /**
@@ -276,29 +290,35 @@ export function buildOpaquePalette(
 
   try {
     const backdrop = findBackdrop(probe, win, tone)
-    const base = readToken(win, probe, PALETTE_TOKENS.surface) ?? backdrop
+    const base = readVisibleToken(win, probe, PALETTE_TOKENS.surface) ?? backdrop
     const surface = blendOver(base, backdrop)
-    const raised = blendOver(readToken(win, probe, PALETTE_TOKENS.raised) ?? base, surface)
-    const sunken = blendOver(readToken(win, probe, PALETTE_TOKENS.sunken) ?? base, surface)
-    const outline = blendOver(
-      readToken(win, probe, PALETTE_TOKENS.outline) ?? { r: 128, g: 128, b: 128, a: 0.35 },
-      raised,
-    )
-    const hover = blendOver(
-      readToken(win, probe, PALETTE_TOKENS.hover) ??
-        (tone === 'dark' ? { r: 255, g: 255, b: 255, a: 0.07 } : { r: 15, g: 23, b: 42, a: 0.06 }),
-      surface,
-    )
-    const active = blendOver(
-      readToken(win, probe, PALETTE_TOKENS.active) ??
-        (tone === 'dark' ? { r: 255, g: 255, b: 255, a: 0.12 } : { r: 15, g: 23, b: 42, a: 0.1 }),
-      surface,
-    )
+    const raisedFallback = tone === 'dark' ? { r: 255, g: 255, b: 255, a: 0.06 } : { r: 15, g: 23, b: 42, a: 0.04 }
+    const sunkenFallback = tone === 'dark' ? { r: 0, g: 0, b: 0, a: 0.25 } : { r: 15, g: 23, b: 42, a: 0.05 }
+    const raisedToken = readVisibleToken(win, probe, PALETTE_TOKENS.raised)
+    let raised = blendOver(raisedToken ?? raisedFallback, surface)
+    if (toCssColor(raised) === toCssColor(surface)) raised = blendOver(raisedFallback, surface)
+    const sunkenToken = readVisibleToken(win, probe, PALETTE_TOKENS.sunken)
+    let sunken = blendOver(sunkenToken ?? sunkenFallback, surface)
+    if (toCssColor(sunken) === toCssColor(surface)) sunken = blendOver(sunkenFallback, surface)
+
+    const outlineFallback = { r: 128, g: 128, b: 128, a: 0.35 }
+    const outlineToken = readVisibleToken(win, probe, PALETTE_TOKENS.outline)
+    let outline = blendOver(outlineToken ?? outlineFallback, raised)
+    if (toCssColor(outline) === toCssColor(raised)) outline = blendOver(outlineFallback, raised)
+
+    const hoverFallback = tone === 'dark' ? { r: 255, g: 255, b: 255, a: 0.07 } : { r: 15, g: 23, b: 42, a: 0.06 }
+    const activeFallback = tone === 'dark' ? { r: 255, g: 255, b: 255, a: 0.12 } : { r: 15, g: 23, b: 42, a: 0.1 }
+    const hoverToken = readVisibleToken(win, probe, PALETTE_TOKENS.hover)
+    let hover = blendOver(hoverToken ?? hoverFallback, surface)
+    if (toCssColor(hover) === toCssColor(surface)) hover = blendOver(hoverFallback, surface)
+    const activeToken = readVisibleToken(win, probe, PALETTE_TOKENS.active)
+    let active = blendOver(activeToken ?? activeFallback, surface)
+    if (toCssColor(active) === toCssColor(surface)) active = blendOver(activeFallback, surface)
 
     const tint = (tertiaryToken: string, primaryToken: string, alpha: number, fallback: Rgba): Rgba => {
-      const tertiary = readToken(win, probe, tertiaryToken)
+      const tertiary = readVisibleToken(win, probe, tertiaryToken)
       if (tertiary !== null && tertiary.a > 0) return blendOver(tertiary, surface)
-      const primary = readToken(win, probe, primaryToken) ?? fallback
+      const primary = readVisibleToken(win, probe, primaryToken) ?? fallback
       return blendOver(withAlpha(primary, alpha), surface)
     }
 
@@ -321,7 +341,7 @@ export function buildOpaquePalette(
       { r: 59, g: 130, b: 246, a: 1 },
     )
     const tintError = blendOver(
-      withAlpha(readToken(win, probe, STATE_PRIMARY.error) ?? { r: 229, g: 72, b: 77, a: 1 }, 0.14),
+      withAlpha(readVisibleToken(win, probe, STATE_PRIMARY.error) ?? { r: 229, g: 72, b: 77, a: 1 }, 0.14),
       surface,
     )
 
@@ -362,7 +382,7 @@ export function detectSurface(doc: Document | null | undefined): SurfaceDecision
     'top:0',
     'width:1px',
     'height:1px',
-    'background:var(--dsw-alias-bg-base, transparent)',
+    'background:var(--dsw-alias-bg-base, rgb(1, 2, 3))',
     'color:var(--dsw-alias-label-primary, rgb(230,230,230))',
     'pointer-events:none',
   ].join(';')
@@ -371,7 +391,12 @@ export function detectSurface(doc: Document | null | undefined): SurfaceDecision
   let luminance: number | null = null
   try {
     const computed = win.getComputedStyle(probe)
-    alpha = parseAlpha(computed.backgroundColor)
+    const parsed = parseColor(computed.backgroundColor)
+    // The sentinel means the token is not installed yet; treat it as unknown
+    // (keep the host theme) rather than as a transparent skin surface.
+    alpha = parsed !== null && parsed.r === 1 && parsed.g === 2 && parsed.b === 3 && parsed.a === 1
+      ? null
+      : parseAlpha(computed.backgroundColor)
     luminance = parseLuminance(computed.color)
   } catch {
     alpha = null
@@ -406,10 +431,21 @@ export function applySurfaceMode(doc: Document | null | undefined, decision: Sur
   if (doc === null || doc === undefined) return
   const root = doc.documentElement
   if (root === null) return
-  root.setAttribute('data-me-surface', decision.mode)
+  let palette: OpaquePalette | null = null
+  if (decision.mode === 'opaque') {
+    try {
+      palette = buildOpaquePalette(doc, decision.tone)
+    } catch {
+      palette = null
+    }
+  }
+  // Never leave data-me-surface="opaque" with no palette: the stylesheet would
+  // then map every --dsw-alias-* token to an undefined --me-* variable, which
+  // collapses backgrounds and borders to transparent. Fall back to the theme.
+  const mode: SurfaceMode = decision.mode === 'opaque' && palette === null ? 'theme' : decision.mode
+  root.setAttribute('data-me-surface', mode)
   root.setAttribute('data-me-surface-tone', decision.tone)
 
-  const palette = decision.mode === 'opaque' ? buildOpaquePalette(doc, decision.tone) : null
   const style = root.style
   if (style === undefined || typeof style.setProperty !== 'function') return
   const vars: Array<[string, string]> =
@@ -458,19 +494,76 @@ export function syncSurface(
   return decision
 }
 
-/**
- * The effective decision: a forced preference still needs a tone, so detection
- * always runs once and its result is cached for the page.
- */
-let cached: SurfaceDecision | null = null
-
+/** The effective decision. Detection runs on every call (see below). */
 export function determineSurface(doc: Document | null | undefined): SurfaceDecision {
-  if (cached !== null) return cached
-  cached = detectSurface(doc)
-  return cached
+  // Detection is cheap (one off-screen probe) and the host can change the
+  // active theme at runtime, so do not cache it for the lifetime of the page.
+  return detectSurface(doc)
 }
 
-/** Test hook: forget the cached detection. */
+/**
+ * Subscribe to theme/skin changes made by the host. The host writes the dark
+ * attribute and token variables on <body>, the theme source on <html>, and
+ * swaps theme stylesheets in <head>; system theme changes also fire
+ * prefers-color-scheme. Changes are coalesced to the next animation frame.
+ */
+export function observeSurfaceChanges(
+  doc: Document | null | undefined,
+  onChange: () => void,
+): () => void {
+  if (doc === null || doc === undefined) return () => {}
+  const win = doc.defaultView
+  if (win === null || typeof MutationObserver !== 'function') return () => {}
+
+  let scheduled = false
+  let bodyObserved = false
+  const observers: MutationObserver[] = []
+  const schedule = (): void => {
+    if (scheduled) return
+    scheduled = true
+    const run = (): void => {
+      scheduled = false
+      onChange()
+    }
+    if (typeof win.requestAnimationFrame === 'function') win.requestAnimationFrame(run)
+    else win.setTimeout(run, 0)
+  }
+  const onMutation = (): void => {
+    attachBody()
+    schedule()
+  }
+  const observe = (target: Node | null | undefined, options: MutationObserverInit): void => {
+    if (target === null || target === undefined) return
+    const observer = new MutationObserver(onMutation)
+    observer.observe(target, options)
+    observers.push(observer)
+  }
+  const attachBody = (): void => {
+    if (bodyObserved || doc.body === null || doc.body === undefined) return
+    bodyObserved = true
+    observe(doc.body, { attributes: true, attributeFilter: ['data-ds-dark-theme', 'style', 'class'] })
+  }
+
+  attachBody()
+  // Watch <html> childList for a late <body>, and the theme-source attribute.
+  observe(doc.documentElement, { childList: true })
+  observe(doc.documentElement, { attributes: true, attributeFilter: ['data-ds-theme-source'] })
+  // ThemePresenter swaps/inserts <style> nodes in <head> after boot.
+  observe(doc.head, { childList: true, subtree: true, characterData: true })
+
+  const mql = typeof win.matchMedia === 'function' ? win.matchMedia('(prefers-color-scheme: dark)') : null
+  const onMedia = (): void => {
+    attachBody()
+    schedule()
+  }
+  if (mql !== null && typeof mql.addEventListener === 'function') mql.addEventListener('change', onMedia)
+  return () => {
+    for (const observer of observers) observer.disconnect()
+    if (mql !== null && typeof mql.removeEventListener === 'function') mql.removeEventListener('change', onMedia)
+  }
+}
+
+/** Test hook retained for compatibility: detection is no longer cached. */
 export function resetSurfaceCache(): void {
-  cached = null
+  /* no-op */
 }

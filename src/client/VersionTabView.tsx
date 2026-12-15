@@ -278,9 +278,9 @@ export function VersionTabView(props: VersionTabTabProps): JSX.Element {
             {updating ? t('version.updating') : t('version.updateNow', { tag: state.latestTag })}
           </button>
         )}
-        {/* 包安装：一键更新做不到，也不假装做得到——给可复制的命令 */}
+        {/* 包安装：一键更新做不到，也不假装做得到——给可复制的命令；样式与「检查更新」一致，不用加粗的主按钮类 */}
         {installKind === 'package' && (
-          <button type="button" className="me-btn me-btn-primary" disabled={state === null} onClick={doCopy}>
+          <button type="button" className="me-btn" disabled={state === null} onClick={doCopy}>
             {copied ? t('version.copied') : t('version.copy')}
           </button>
         )}

@@ -221,9 +221,9 @@
   padding: 0 10px;
   font: inherit;
   font-size: 12px;
-  border: 1px solid var(--dsw-alias-border-l);
-  border-radius: 6px;
-  background: transparent;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
   color: var(--dsw-alias-label-primary);
   cursor: pointer;
   white-space: nowrap;
@@ -243,21 +243,10 @@
 }
 
 .sb-btn--primary {
-  border-color: transparent;
-  background: var(--dsw-alias-button-primary-fill, var(--dsw-alias-brand-primary));
-  color: var(--dsw-alias-label-inverted, #fff);
-}
-
-.sb-btn--primary:hover:not(:disabled) {
-  background: var(--dsw-alias-button-primary-hover, var(--dsw-alias-brand-primary));
-}
-
-.sb-btn--primary:disabled {
-  background: var(--dsw-alias-button-primary-dimmed, var(--dsw-alias-brand-primary));
+  font-weight: 600;
 }
 
 .sb-btn--ghost {
-  border-color: transparent;
   color: var(--dsw-alias-label-secondary);
 }
 
@@ -266,13 +255,13 @@
 }
 
 .sb-btn--danger {
-  border-color: transparent;
-  background: var(--dsw-alias-state-error-primary);
-  color: var(--dsw-alias-label-inverted, #fff);
+  border-color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-state-error-primary);
 }
 
 .sb-btn--danger:hover:not(:disabled) {
-  opacity: 0.88;
+  background: var(--dsw-alias-interactive-bg-hover-danger);
 }
 
 .sb-btn:focus-visible,

@@ -71,6 +71,12 @@
   white-space: nowrap;
 }
 
+.cg-btn {
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+}
+
 .cg-seg button {
   border-radius: 0;
 }
@@ -111,9 +117,9 @@
 }
 
 .cg-migrate-opt.cg-on {
-  border-color: var(--dsw-alias-brand-primary);
-  background: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-label-primary-foreground);
+  border-color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
 }
 
 .cg-migrate-opt small {
@@ -127,25 +133,18 @@
   color: var(--dsw-alias-label-primary);
 }
 
-.cg-seg button.cg-on,
-.cg-btn.cg-primary {
-  /* 完全对齐 DSH 官方主按钮（ui-primitives/Button.module.css .primary）：
-     background=button-primary-fill + color=label-primary-foreground。
-     ⚠️ 踩坑记录（用户反馈 2026-08-13 两轮）：曾用
-     var(--dsw-alias-on-brand,#fff) fallback 白字（该 token 不存在）与
-     brand-primary-invert（两主题下与 brand-primary 同值，名不副实），
-     都导致深色主题浅底浅字看不见。 */
-  background: var(--dsw-alias-button-primary-fill);
-  color: var(--dsw-alias-label-primary-foreground);
+.cg-seg button.cg-on {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
 }
 
-.cg-seg button.cg-on:hover,
-.cg-btn.cg-primary:hover {
-  background: var(--dsw-alias-button-primary-hover);
+.cg-btn.cg-primary {
+  font-weight: 600;
 }
 
 .cg-btn.cg-ghost {
-  border: 1px solid var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
 }
 
 .cg-btn:disabled {

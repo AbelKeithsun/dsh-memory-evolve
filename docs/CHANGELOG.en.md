@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-16 · v0.9.1
+
+### Fixed
+
+- **Theme and skin changes apply immediately**: the plugin no longer caches its surface detection for the lifetime of the page. When the host switches between light / dark / follow-system or swaps skins at runtime, it re-detects and rebuilds the palette, so settings cards, borders and buttons update right away.
+- **Card elevation and borders preserved**: missing or fully transparent theme tokens are no longer treated as valid colors. Raised/sunken layers, outlines and hover/active states keep fallbacks that never collapse into the base surface, so cards and borders no longer disappear. If palette building fails, the surface falls back to the host theme instead of leaving empty `--me-*` variables.
+- **Unified button style**: primary / danger / secondary buttons on the version page and other plugin pages (advisor, broadcast, canvas, COI, prompts, skills, etc.) plus confirmation dialogs now share a layer-1 background, border and 8px radius; danger buttons use error-colored text and border instead of solid fills. On the version page, "Copy upgrade command" is no longer bold or solid and now matches "Check for updates" in font weight.
+
+### Tests
+
+- Added surface tests for re-detection after a runtime theme change, empty-palette fallback, and preserving elevation/borders when layers or outline tokens are missing or transparent; hardened the `update-install-kind` tests against Windows cleanup races with a local bare origin.
+
 ## 2026-12-15 · v0.9.0
 
 ### Added

@@ -29,8 +29,7 @@ const DIALOG_TEXT = 'var(--dsw-alias-label-primary, #e8e8ea)'
 const DIALOG_BORDER = '1px solid var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.1))'
 const DIALOG_MASK = 'var(--dsw-alias-bg-mask-3, rgba(0, 0, 0, 0.45))'
 const DIALOG_SHADOW = 'var(--me-shadow, 0 12px 40px rgba(0, 0, 0, 0.45))'
-const DIALOG_ACCENT = 'var(--dsw-alias-state-business-primary, #3b82f6)'
-const DIALOG_ON_ACCENT = 'var(--dsw-alias-label-on-color, #ffffff)'
+const DIALOG_BUTTON_BG = 'var(--dsw-alias-bg-layer-1, transparent)'
 const DIALOG_DANGER = 'var(--dsw-alias-state-error-primary, #d9534f)'
 const DIALOG_FIELD_BG = 'var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.25))'
 
@@ -154,7 +153,7 @@ function DialogView(props: { spec: DialogSpec; close: (ok: boolean) => void }): 
                 padding: '5px 14px',
                 borderRadius: 8,
                 border: DIALOG_BORDER,
-                background: 'transparent',
+                background: DIALOG_BUTTON_BG,
                 color: 'inherit',
                 cursor: 'pointer',
               }}
@@ -170,9 +169,9 @@ function DialogView(props: { spec: DialogSpec; close: (ok: boolean) => void }): 
             style={{
               padding: '5px 14px',
               borderRadius: 8,
-              border: '1px solid transparent',
-              background: spec.danger === true ? DIALOG_DANGER : DIALOG_ACCENT,
-              color: DIALOG_ON_ACCENT,
+              border: spec.danger === true ? `1px solid ${DIALOG_DANGER}` : DIALOG_BORDER,
+              background: DIALOG_BUTTON_BG,
+              color: spec.danger === true ? DIALOG_DANGER : 'inherit',
               cursor: 'pointer',
             }}
           >
@@ -354,7 +353,7 @@ function PromptDialogView(props: {
               padding: '5px 14px',
               borderRadius: 8,
               border: DIALOG_BORDER,
-              background: 'transparent',
+              background: DIALOG_BUTTON_BG,
               color: 'inherit',
               cursor: 'pointer',
             }}
@@ -368,9 +367,9 @@ function PromptDialogView(props: {
             style={{
               padding: '5px 14px',
               borderRadius: 8,
-              border: '1px solid transparent',
-              background: DIALOG_ACCENT,
-              color: DIALOG_ON_ACCENT,
+              border: DIALOG_BORDER,
+              background: DIALOG_BUTTON_BG,
+              color: 'inherit',
               cursor: 'pointer',
             }}
           >

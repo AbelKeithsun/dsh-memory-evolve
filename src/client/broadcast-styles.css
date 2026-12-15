@@ -289,35 +289,23 @@
 .bb-btn-detail {
   font-size: 12px;
   padding: 6px 12px;
-  font-weight: 500;
-  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, transparent);
-  color: var(--dsw-alias-brand-primary);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent);
-}
-
-.bb-btn-detail:hover:not(:disabled) {
-  border-color: var(--dsw-alias-brand-primary);
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
-  color: var(--dsw-alias-brand-primary);
+  font-weight: 600;
 }
 
 .bb-btn-primary {
-  border-color: var(--dsw-alias-state-accent-primary, #4c8dff);
-  color: var(--dsw-alias-state-accent-primary, #4c8dff);
+  font-weight: 600;
 }
 
-/* 危险按钮：**实底红 + 白字**（用户反馈浅红底/红字在暗色主题下看不清；
-   实底保证任何主题下都醒目），hover 加深 */
+/* 危险按钮与其它按钮同一规则：描边 + layer-1 底 + 错误色文字（2026-12-16 统一样式）。 */
 .bb-btn-danger {
-  color: #fff;
-  border-color: var(--dsw-static-red-900, #c53030);
-  background: var(--dsw-static-red-900, #c53030);
+  color: var(--dsw-alias-state-error-primary);
+  border-color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-bg-layer-1);
 }
 
 .bb-btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-static-red-900, #c53030) 82%, #000);
-  border-color: color-mix(in srgb, var(--dsw-static-red-900, #c53030) 82%, #000);
-  color: #fff;
+  background: var(--dsw-alias-interactive-bg-hover-danger);
+  border-color: var(--dsw-alias-state-error-secondary);
 }
 
 /* ---------- 筛选芯片（消息/房间消息工具栏；非主 Tab） ---------- */
