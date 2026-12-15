@@ -1,5 +1,15 @@
 # 更新日志（Changelog）
 
+## 未发布
+
+### 新增
+
+- **技能跨设备同步（skills-global 轨）**：技能库是任意深度的文件树，走不了记忆条目的三方合并，因此拆成镜像层与传输层——`lib/sync/skills-mirror.js`（清单驱动的双向镜像）与 `lib/sync/skills-repo.js`（独立 linked worktree + 标准 git fetch/merge/push，不切主仓 HEAD、与四条记忆轨互不干扰）。记忆仓根 `skills-sync.manifest.json` 显式列出要同步的技能（默认空清单＝不生效）；新增运行时开关 `skillsSyncEnabled`；记忆同步 Tab「全局记忆同步」区新增「技能轨同步 / 技能轨推送」按钮，API 为 `POST /memory-evolve/memory-sync/global-skills`，也可用 CLI `node scripts/skills-sync.mjs [--push]`。出向只覆盖本机存在的清单项（不整棵清空 `skills/`），入向本机优先不覆盖；多轨共享 index 隔离改用 `read-tree` 且仅在 HEAD 确已检出本轨分支时执行，技能轨 merge 允许无共同祖先历史。
+
+### 测试
+
+- 新增 `tests/skills-mirror.test.js`（7 例）、`tests/skills-repo.test.js`（6 例，含双设备推送/拉取/本地优先）、`tests/sync-index-isolation.test.js`（2 例，多轨共享 index 隔离）。
+
 ## 2026-12-13 · v0.8.1
 
 ### 修复
