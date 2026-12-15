@@ -437,6 +437,15 @@ export function SyncView(props: ConvViewProps & { t: Translate }): JSX.Element {
                     </button>
                   </div>
 
+                  {/* 技能轨同步（skills-global）：清单 skills-sync.manifest.json 决定范围 */}
+                  <div className="sv-actions">
+                    <button type="button" className="me-btn me-btn-primary" disabled={busy} onClick={() => { void run(() => api<{ ok: boolean; text: string }>('/global-skills', { method: 'POST', body: JSON.stringify({ sessionId }) })) }}>
+                      {t('syncTab.global.skillsSync')}
+                    </button>
+                    <button type="button" className="me-btn me-btn-ok" disabled={busy} onClick={() => { void run(() => api<{ ok: boolean; text: string }>('/global-skills', { method: 'POST', body: JSON.stringify({ sessionId, push: true }) })) }}>
+                      {t('syncTab.global.skillsPush')}
+                    </button>
+                  </div>
                   {/* 全局各轨冲突区（2026-08-11 用户反馈：全局推送被某轨冲突
                       拦截时，冲突区就在这里解决——fileset 透传给 /resolve；
                       解决后本地提交、ahead+1，再点「推送」上远端） */}

@@ -172,6 +172,8 @@ Chat is one-shot: change project, wait a day, open a new session — it forgets 
 
 **Result**: project key facts, project logs, archives and project todos are consistent across machines; with a shared memory repository the global tracks follow too. **Projects without sync stay purely local.**
 
+**Cross-device skill sync (optional)**: list the skills to sync in `skills-sync.manifest.json` at the memory repo root, and the Memory Sync tab's "Global memory sync" section gains "Sync skills / Push skills" (or use CLI `node scripts/skills-sync.mjs [--push]`). Skills are file trees of arbitrary depth and travel through a dedicated worktree + standard git, independent of the four memory tracks; an empty manifest does nothing.
+
 > Sync uses your local `git`. On Windows, if the first push reports "remote branch was deleted", upgrade to v0.2.0+ (Chinese-locale false positive fixed).
 
 ---

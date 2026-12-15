@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Cross-device skill sync (skills-global track)**: the skills library is a file tree of arbitrary depth and cannot use the entry-based three-way merge, so it is split into a mirror layer and a transport layer — `lib/sync/skills-mirror.js` (manifest-driven two-way mirror) and `lib/sync/skills-repo.js` (dedicated linked worktree + standard git fetch/merge/push; never touches the main checkout HEAD and is independent of the four memory tracks). Skills to sync are named explicitly in `skills-sync.manifest.json` at the memory repo root (empty manifest = nothing happens); new runtime switch `skillsSyncEnabled`; the Memory Sync tab's "Global memory sync" section gains "Sync skills / Push skills" buttons, API `POST /memory-evolve/memory-sync/global-skills`, and CLI `node scripts/skills-sync.mjs [--push]`. Outbound only touches manifest items present on this machine (never wipes `skills/`), inbound keeps local copies (no overwrite); the shared-index isolation now uses `read-tree` only when HEAD actually has this track's branch checked out, and the skills merge allows unrelated histories.
+
+### Tests
+
+- New `tests/skills-mirror.test.js` (7), `tests/skills-repo.test.js` (6, incl. two-device push/pull/local-wins), `tests/sync-index-isolation.test.js` (2, shared-index isolation).
+
 ## 2026-12-13 · v0.8.1
 
 ### Fixed
