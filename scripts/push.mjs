@@ -5,24 +5,21 @@ import { fileURLToPath } from 'node:url'
 import net from 'node:net'
 
 /**
- * 在本机网络对 github.com 间歇性不通时，用「直连 → 本机 TLS 直通代理」两级策略推代码。
+ * 在本机网络对 github.com 间歇性不通时，用「直连 → GhAccess 本机 TLS 直通代理」两级策略推代码。
  *
  * 用法：node scripts/push.mjs [git push 的其余参数…]
  *   node scripts/push.mjs                # push origin main（或当前分支）
  *   node scripts/push.mjs origin refs/tags/v0.7.2
  *
- * 背景（2026-11-27 实测）：github.com 的部分 IP 会整段超时，只有个别 IP（当时是
- * 140.82.113.3）可用；Windows 的 git 只有 schannel 后端，无法「连 IP 但带着 github.com 的
- * SNI 做证书校验」，所以要么直连（DNS 恰好还通），要么走一个只做 TCP 转发、TLS 仍由 git
- * 端到端完成的本地代理（证书校验不受影响）。全部候选 IP 都不通时直接报错，不做 hosts 改动。
+ * 背景：直连被 DNS 投毒/SNI 重置时，改走 GhAccess（D:\Downloads\GH-Access\GhAccess.exe）
+ * 的本地 CONNECT 代理：只转发 TCP，TLS 仍由 git 端到端完成（证书校验不受影响）。
+ * 可用 GHACCESS_BIN 指定 GhAccess.exe 路径，GH_PROXY_PORT 指定代理端口（默认 7910）。
  */
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
-const PROXY_PORT = Number(process.env.GH_PROXY_PORT ?? 8899)
-const CANDIDATE_IPS = (process.env.GH_TARGET_IP ?? '140.82.113.3,20.205.243.166,20.27.177.113,140.82.112.3')
-  .split(',')
-  .map((s) => s.trim())
-  .filter(Boolean)
+const PROXY_PORT = Number(process.env.GH_PROXY_PORT ?? 7910)
+const GHACCESS_BIN = process.env.GHACCESS_BIN
+  ?? (existsSync('D:/Downloads/GH-Access/GhAccess.exe') ? 'D:/Downloads/GH-Access/GhAccess.exe' : '')
 const ATTEMPTS = Number(process.env.GH_PUSH_ATTEMPTS ?? 3)
 const DIRECT_TIMEOUT_MS = Number(process.env.GH_DIRECT_TIMEOUT_MS ?? 20_000)
 const PROXY_TIMEOUT_MS = Number(process.env.GH_PROXY_TIMEOUT_MS ?? 60_000)
@@ -80,50 +77,25 @@ function portOpen(port) {
   })
 }
 
-function canReach(ip) {
-  return new Promise((resolve) => {
-    const socket = net.connect({ host: ip, port: 443 })
-    socket.setTimeout(2500)
-    socket.once('connect', () => {
-      socket.destroy()
-      resolve(true)
-    })
-    socket.once('timeout', () => {
-      socket.destroy()
-      resolve(false)
-    })
-    socket.once('error', () => resolve(false))
-  })
-}
-
-async function pickTargetIp() {
-  for (const ip of CANDIDATE_IPS) {
-    if (await canReach(ip)) return ip
-  }
-  return null
-}
-
 async function ensureProxy() {
   if (await portOpen(PROXY_PORT)) return { started: false }
-  const ip = await pickTargetIp()
-  if (ip === null) {
-    log(`候选 IP 全部不可达：${CANDIDATE_IPS.join(', ')}`)
+  if (!GHACCESS_BIN) {
+    log('找不到 GhAccess.exe：请安装 GhAccess，或用 GHACCESS_BIN 指定路径')
     return { started: false, unreachable: true }
   }
   if (!existsSync(join(ROOT, 'tmp'))) mkdirSync(join(ROOT, 'tmp'), { recursive: true })
-  const out = join(ROOT, 'tmp', 'gh-proxy.log')
-  appendFileSync(out, `\n=== ${new Date().toISOString()} start proxy -> ${ip}:443 ===\n`)
-  const child = spawn(process.execPath, [join(ROOT, 'tmp', 'gh-proxy.mjs')], {
+  const out = join(ROOT, 'tmp', 'gh-access.log')
+  appendFileSync(out, `\n=== ${new Date().toISOString()} start GhAccess on 127.0.0.1:${PROXY_PORT} ===\n`)
+  const child = spawn(GHACCESS_BIN, ['--no-system-proxy', '--port', String(PROXY_PORT)], {
     cwd: ROOT,
     detached: true,
     stdio: 'ignore',
     windowsHide: true,
-    env: { ...process.env, GH_TARGET_IP: ip },
   })
   child.unref()
-  for (let i = 0; i < 20; i += 1) {
+  for (let i = 0; i < 80; i += 1) {
     await new Promise((r) => setTimeout(r, 250))
-    if (await portOpen(PROXY_PORT)) return { started: true, ip }
+    if (await portOpen(PROXY_PORT)) return { started: true }
   }
   return { started: false, unreachable: true }
 }
@@ -152,7 +124,7 @@ async function main() {
       await new Promise((r) => setTimeout(r, 5000))
       continue
     }
-    log(`代理就绪（${proxy.started ? `新起，目标 ${proxy.ip}` : '复用已有进程'}），尝试推送`)
+    log(`代理就绪（${proxy.started ? '新起 GhAccess' : '复用已有 GhAccess'}），尝试推送`)
     const proxied = await git(args, { proxy: true, timeoutMs: PROXY_TIMEOUT_MS })
     if (proxied.ok) {
       log('代理推送成功')
@@ -161,7 +133,7 @@ async function main() {
     log('代理推送失败，重试')
     await new Promise((r) => setTimeout(r, 4000))
   }
-  log('多次尝试仍失败；可稍后再试，或用 node scripts/push.mjs 指定 GH_TARGET_IP')
+  log('多次尝试仍失败；可稍后再试，或用 GHACCESS_BIN / GH_PROXY_PORT 指定代理')
   process.exit(1)
 }
 

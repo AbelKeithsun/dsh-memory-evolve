@@ -12,10 +12,11 @@
  *   5. 盯到结束，校验 Release 的两个资产（版本名 + 稳定名）。
  *
  * 用法：node scripts/release.mjs <tag>     例：node scripts/release.mjs v0.7.9
- * 前置：本机有 gh（默认 D:\Downloads\DSH2\tools\bin\gh.exe，可用 GH_BIN 覆盖）且已登录。
+ * 前置：本机有 gh（优先 PATH 上的 gh，其次 D:/Program Files/GitHub CLI/gh.exe，可用 GH_BIN 覆盖）且已登录。
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 
 const tag = process.argv[2]
 if (!tag || !/^v\d+\.\d+\.\d+(-[0-9a-z.]+)?$/i.test(tag)) {
@@ -23,8 +24,19 @@ if (!tag || !/^v\d+\.\d+\.\d+(-[0-9a-z.]+)?$/i.test(tag)) {
   process.exit(2)
 }
 
-const GH_BIN = process.env.GH_BIN
-  ?? (existsSync('D:/Downloads/DSH2/tools/bin/gh.exe') ? 'D:/Downloads/DSH2/tools/bin/gh.exe' : 'gh')
+const GH_FALLBACK = process.platform === 'win32'
+  ? 'D:/Program Files/GitHub CLI/gh.exe'
+  : 'gh'
+
+function resolveGh() {
+  if (process.env.GH_BIN) return process.env.GH_BIN
+  const probe = spawnSync('gh', ['--version'], { stdio: 'ignore', windowsHide: true })
+  if (!probe.error && probe.status === 0) return 'gh'
+  if (existsSync(GH_FALLBACK)) return GH_FALLBACK
+  return 'gh'
+}
+
+const GH_BIN = resolveGh()
 const REPO = process.env.GH_PUSH_REPO ?? 'EscapeKarma/dsh-memory-evolve'
 const WAIT_TAG_EVENT_MS = 45_000
 
@@ -87,8 +99,8 @@ async function main() {
 
   // 2) 推分支与 tag（push.mjs 自带直连 → 代理重试）
   const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD'])
-  run('node', ['scripts/push.mjs', 'origin', branch])
-  run('node', ['scripts/push.mjs', 'origin', tag])
+  run(process.execPath, ['scripts/push.mjs', 'origin', branch])
+  run(process.execPath, ['scripts/push.mjs', 'origin', tag])
   console.log(`✓ 已推送 ${branch} 与 ${tag}`)
 
   // 3) 等 tag 事件派发；4) 没有就手动兜底

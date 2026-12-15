@@ -89,7 +89,7 @@ pnpm push                              # push 当前分支到 origin
 pnpm push origin refs/tags/v0.7.2      # push 指定 tag
 ```
 
-它先直连（正常时 1–2 秒），失败后自动挑一个可达的 `github.com` IP、在本机起一个只做 TCP 转发的 TLS 直通代理（`127.0.0.1:8899`，证书校验仍由 git 完成），再重试；全部失败才报错。可用环境变量覆盖：`GH_TARGET_IP`（逗号分隔候选 IP）、`GH_PROXY_PORT`、`GH_PUSH_ATTEMPTS`。
+它先直连（正常时 1–2 秒），失败后自动起一个 GhAccess 本地 TLS 直通代理（`127.0.0.1:7910`，证书校验仍由 git 完成），再重试；全部失败才报错。可用环境变量覆盖：`GHACCESS_BIN`（GhAccess.exe 路径）、`GH_PROXY_PORT`、`GH_PUSH_ATTEMPTS`。
 
 ## 发版（维护者）
 
